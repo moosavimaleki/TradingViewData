@@ -244,8 +244,21 @@ jobs:
           set -euo pipefail
           DATA_ROOT="${{ github.event.inputs.data_root || 'data' }}"
           mkdir -p "$DATA_ROOT/range_quality_state"
-          rclone copy "${RCLONE_REMOTE_PATH%/}/range_quality_state" "$DATA_ROOT/range_quality_state" \
-            --include '**/latest.parquet' --retries 2 --stats 15s
+          PULL_LOG="$(mktemp)"
+          if rclone copy "${RCLONE_REMOTE_PATH%/}/range_quality_state" "$DATA_ROOT/range_quality_state" \
+            --include '**/latest.parquet' --retries 2 --stats 15s >"$PULL_LOG" 2>&1; then
+            cat "$PULL_LOG"
+          else
+            STATUS=$?
+            if [ "$STATUS" -eq 3 ]; then
+              echo "No previous range quality state directory; starting a fresh observation history."
+            else
+              cat "$PULL_LOG" >&2
+              rm -f "$PULL_LOG"
+              exit "$STATUS"
+            fi
+          fi
+          rm -f "$PULL_LOG"
 
       - name: Audit source resolution and export contiguous range candidates
         id: range_quality

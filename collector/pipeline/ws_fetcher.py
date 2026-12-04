@@ -152,33 +152,9 @@ class TradingViewWSFetcher:
                 except (KeyError, TypeError, ValueError) as exc:
                     raise RuntimeError("Invalid TradingView series bars") from exc
 
-            if is_range and method == "du" and "ns" in series:
-                try:
-                    ns = series["ns"]
-                    idxs = ns["indexes"]
-                    # A valid metadata-only update has d="" and no bar data.
-                    # Any regular s rows above have already been applied.
-                    if idxs == "nochange":
-                        return
-                    bars = json.loads(ns["d"])["data"]["bars"]
-                    if not isinstance(idxs, list) or not isinstance(bars, list) or len(bars) != len(idxs):
-                        raise ValueError("bar and index counts differ")
-                    close_time = (series.get("lbs") or {}).get("bar_close_time")
-                    for index, bar in zip(idxs, bars, strict=True):
-                        idx = int(index)
-                        existing = bars_by_index.get(idx)
-                        if existing is not None:
-                            timestamp = existing[0]
-                        elif len(bars) == 1 and close_time is not None:
-                            timestamp = close_time
-                        else:
-                            raise ValueError("missing per-bar timestamp")
-                        bars_by_index[idx] = [
-                            float(timestamp), float(bar["open"]), float(bar["high"]),
-                            float(bar["low"]), float(bar["close"]), float(bar.get("volume", 0.0)),
-                        ]
-                except (KeyError, TypeError, ValueError) as exc:
-                    raise RuntimeError(f"Invalid range delta: {exc}") from exc
+            # `ns` contains Japanese projection previews, not regular series
+            # bars. Keep it losslessly in wire raw, never splice it into `s`
+            # or invent timestamps from lbs.bar_close_time.
 
         async def recv_for(ws, seconds: int) -> None:
             t0 = time.time()

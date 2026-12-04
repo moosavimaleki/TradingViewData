@@ -8,7 +8,7 @@ import pytest
 from collector.pipeline import ws_fetcher
 
 
-def run_snapshot(monkeypatch, *, rows=None, delta=None, completed=True, n_bars=2, raw_archive=None, phantom_bars=False, sent=None):
+def run_snapshot(monkeypatch, *, rows=None, delta=None, completed=True, n_bars=2, raw_archive=None, phantom_bars=False, sent=None, page_step=2000):
     class Clock:
         now = 0.0
 
@@ -53,7 +53,7 @@ def run_snapshot(monkeypatch, *, rows=None, delta=None, completed=True, n_bars=2
 
     monkeypatch.setattr(ws_fetcher.time, "time", clock.time)
     monkeypatch.setattr(ws_fetcher.websockets, "connect", lambda *args, **kwargs: Socket())
-    return ws_fetcher.TradingViewWSFetcher(timeout_sec=30, raw_archive=raw_archive, phantom_bars=phantom_bars).fetch_latest_range(
+    return ws_fetcher.TradingViewWSFetcher(timeout_sec=30, page_step=page_step, raw_archive=raw_archive, phantom_bars=phantom_bars).fetch_latest_range(
         symbol="TEST", broker="TEST", timeframe="100R", n_bars=n_bars
     )
 
@@ -102,7 +102,7 @@ def test_missing_series_indexes_are_not_silently_accepted(monkeypatch):
         ])
 
 
-def test_each_delta_bar_keeps_its_own_values_and_same_second_order(monkeypatch):
+def test_projections_cannot_overwrite_regular_bars_or_same_second_order(monkeypatch):
     frame = run_snapshot(monkeypatch, delta={
         "ns": {"indexes": [0, 1], "d": json.dumps({"data": {"bars": [
             {"open": 1, "high": 2, "low": 0, "close": 1.75, "volume": 11},
@@ -112,8 +112,8 @@ def test_each_delta_bar_keeps_its_own_values_and_same_second_order(monkeypatch):
     })
     assert frame["bar_index"].tolist() == [0, 1]
     assert frame["timestamp"].nunique() == 1
-    assert frame["close"].tolist() == [1.75, 2.75]
-    assert frame["volume"].tolist() == [11, 21]
+    assert frame["close"].tolist() == [1.5, 2.5]
+    assert frame["volume"].tolist() == [10, 20]
 
 
 def test_real_nochange_delta_does_not_invalidate_a_completed_snapshot(monkeypatch):
@@ -125,19 +125,19 @@ def test_real_nochange_delta_does_not_invalidate_a_completed_snapshot(monkeypatc
     assert frame["close"].tolist() == [1.5, 2.5]
 
 
-def test_mismatched_delta_bars_and_indexes_cannot_clone_one_bar(monkeypatch):
-    with pytest.raises(RuntimeError, match="delta"):
-        run_snapshot(monkeypatch, delta={
+def test_projection_metadata_does_not_invalidate_regular_series(monkeypatch):
+    frame = run_snapshot(monkeypatch, delta={
             "ns": {"indexes": [0, 1], "d": json.dumps({"data": {"bars": [
                 {"open": 1, "high": 2, "low": 0, "close": 1.75, "volume": 11},
             ]}})},
             "lbs": {"bar_close_time": 1000},
         })
+    assert frame['close'].tolist() == [1.5, 2.5]
 
 
-def test_multi_bar_delta_cannot_invent_a_shared_timestamp(monkeypatch):
-    with pytest.raises(RuntimeError, match="per-bar timestamp"):
-        run_snapshot(monkeypatch, rows=[], delta={
+def test_projection_only_response_cannot_invent_confirmed_bars(monkeypatch):
+    with pytest.raises(RuntimeError, match="No bars"):
+        run_snapshot(monkeypatch, rows=[], page_step=0, delta={
             "ns": {"indexes": [0, 1], "d": json.dumps({"data": {"bars": [
                 {"open": 1, "high": 2, "low": 0, "close": 1.75, "volume": 11},
                 {"open": 2, "high": 3, "low": 1, "close": 2.75, "volume": 21},
@@ -152,15 +152,52 @@ def test_real_capture_hook_preserves_messages_before_parser_failure(monkeypatch,
 
     config = tmp_path / "config.json"
     config.write_text('{"jobs": []}')
-    with pytest.raises(RuntimeError, match="delta"):
+    with pytest.raises(RuntimeError, match="series bars"):
         with RawArchive(tmp_path / "raw", config_path=config) as archive:
             run_snapshot(monkeypatch, raw_archive=archive, delta={
-                "ns": {"indexes": [0, 1], "d": json.dumps({"data": {"bars": [
-                    {"open": 1, "high": 2, "low": 0, "close": 1.75},
-                ]}})},
+                "s": [{"i": 2, "v": [1001]}],
             })
     verify_archive(archive.run_dir)
     rows = pq.read_table(archive.run_dir / "data.parquet").to_pylist()
     messages = [json.loads(row["payload"]) for row in rows if row["kind"] == "ws_text"]
     assert [msg["m"] for msg in messages] == ["timescale_update", "du"]
     assert json.loads(rows[-1]["payload"])["status"] == "failed"
+
+
+@pytest.mark.parametrize('phantom', [False, True])
+def test_new_projection_indexes_without_timestamps_preserved_only_in_wire(monkeypatch, tmp_path, phantom):
+    import pyarrow.parquet as pq
+    from collector.pipeline.raw_archive import RawArchive, verify_archive
+
+    config = tmp_path / 'jobs.json'
+    config.write_text('{"jobs": []}')
+    delta = {'ns': {'indexes': [2, 3], 'd': json.dumps({'data': {'bars': [
+        {'open': 100, 'high': 101, 'low': 99, 'close': 100, 'volume': 0},
+        {'open': 101, 'high': 102, 'low': 100, 'close': 101, 'volume': 0},
+    ]}})}, 'lbs': {'bar_close_time': 999999}}
+    with RawArchive(tmp_path / 'raw', config_path=config) as archive:
+        frame = run_snapshot(monkeypatch, raw_archive=archive, phantom_bars=phantom, delta=delta)
+    assert frame['bar_index'].tolist() == [0, 1]
+    assert frame['close'].tolist() == [1.5, 2.5]
+    verify_archive(archive.run_dir)
+    events = pq.read_table(archive.run_dir / 'data.parquet').to_pylist()
+    wire = [json.loads(e['payload']) for e in events if e['kind']=='ws_text']
+    assert next(m['p'][1]['s1'] for m in wire if m['m']=='du') == delta
+
+
+def test_regular_delta_is_applied_even_when_message_has_projection(monkeypatch):
+    frame = run_snapshot(monkeypatch, delta={
+        's': [{'i': 1, 'v': [1000, 3, 4, 2, 3.5, 22]}],
+        'ns': {'indexes': [1], 'd': 'unparsed preview'},
+    })
+    assert frame['close'].tolist() == [1.5, 3.5]
+    assert frame['volume'].tolist() == [10, 22]
+
+
+def test_single_new_projection_cannot_borrow_lbs_time(monkeypatch):
+    frame = run_snapshot(monkeypatch, delta={
+        'ns': {'indexes': [2], 'd': json.dumps({'data': {'bars': [
+            {'open': 100, 'high': 101, 'low': 99, 'close': 100},
+        ]}})}, 'lbs': {'bar_close_time': 999999},
+    })
+    assert frame['bar_index'].tolist() == [0, 1]
