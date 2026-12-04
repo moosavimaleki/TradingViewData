@@ -43,7 +43,7 @@ def contexts(frame, width=8):
     return found
 
 
-def plan_update(current, annotated, *, overlap_bars=300, context_bars=8):
+def plan_update(current, annotated, *, overlap_bars=2, context_bars=8):
     """Plan a primary update without modifying inputs or stitching fine islands."""
     current = normalize_frame(current, drop_latest_candle=False, is_range=True)
     if not current.ts.is_monotonic_increasing or not annotated.ts.is_monotonic_increasing:
@@ -72,7 +72,8 @@ def plan_update(current, annotated, *, overlap_bars=300, context_bars=8):
                         'accepted_rows': len(result), 'replaced_rows': 0, 'replacement_start_ts': None}
     if not segments:
         return None, {'decision': 'preserve_primary', 'reason': 'Only M1 replay or unknown observations'}
-    cutoff = float(current.ts.iloc[-min(len(current), max(1, int(overlap_bars)))])
+    frozen_rows = max(0, len(current)-max(1, int(overlap_bars)))
+    cutoff = float(current.ts.iloc[frozen_rows])
     # Include enough context before the overlap but never replace that prefix.
     context_start = max(0, len(current)-max(1, int(overlap_bars))-context_bars)
     old_contexts = contexts(current.iloc[context_start:].reset_index(drop=True), context_bars)
@@ -90,7 +91,7 @@ def plan_update(current, annotated, *, overlap_bars=300, context_bars=8):
             if not a <= new_end-context_bars+1 <= new_end < b:
                 continue
             stamp = float(current.ts.iloc[old_end])
-            if stamp < cutoff:
+            if old_end < frozen_rows-1:
                 continue
             # Never splice halfway through a shared timestamp group. A full
             # source second's rows must remain in the original series order.
@@ -119,7 +120,7 @@ def plan_update(current, annotated, *, overlap_bars=300, context_bars=8):
                   'reason': 'No unique complete candidate context joins the existing tail inside the overlap'}
 
 
-def guarded_save(path, current, raw, minute, *, folder, meta, overlap_bars=300,
+def guarded_save(path, current, raw, minute, *, folder, meta, overlap_bars=2,
                  fallback='missing-only', reference_error=None):
     """Write evidence before a protected primary update; fallback never overwrites it."""
     if fallback not in ('missing-only', 'none'):

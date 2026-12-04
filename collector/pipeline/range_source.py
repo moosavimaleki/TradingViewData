@@ -149,11 +149,13 @@ def classify_snapshot(raw_range, raw_m1, *, run_id, request_id, captured_at_UTC,
                 replay = generated_groups.get(minute_id)
                 if replay is None or minute_id*60 not in warmed or len(replay) != len(part):
                     continue
-                same = np.allclose(part[OHLC], replay[OHLC], rtol=0, atol=epsilon)
+                same = np.allclose(part[OHLC].to_numpy(dtype="float64"),
+                                   replay[OHLC].to_numpy(dtype="float64"), rtol=0, atol=epsilon)
                 frame.loc[part.index, "m1_price_sequence_match"] = same
                 if same:
-                    frame.loc[part.index, "m1_timestamp_sequence_match"] = np.allclose(part.ts, replay.ts, rtol=0, atol=1e-5)
-            mts, ml, mh = minute.ts.to_numpy(), minute.low.to_numpy(), minute.high.to_numpy()
+                    frame.loc[part.index, "m1_timestamp_sequence_match"] = np.allclose(
+                        part.ts.to_numpy(dtype="float64"), replay.ts.to_numpy(dtype="float64"), rtol=0, atol=1e-5)
+            mts, ml, mh = (minute[col].to_numpy(dtype="float64") for col in ("ts", "low", "high"))
             # Use a bar's start through the next range bar's start; never force
             # its entire OHLC into just the minute of its own timestamp.
             spans, contained = np.zeros(len(frame), bool), np.zeros(len(frame), bool)

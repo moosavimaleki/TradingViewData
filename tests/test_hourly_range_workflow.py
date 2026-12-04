@@ -101,5 +101,6 @@ def test_source_guard_is_enabled_and_evidence_precedes_price_publication():
     assert guard < publish
     publish_block = source[publish:].split('\n      - ', 1)[0]
     assert "steps.push_raw.outcome == 'success'" in publish_block
-    assert "steps.push_range_guard.outcome == 'success'" in publish_block
+    assert "RANGE_GUARD_UPLOADED: ${{ steps.push_range_guard.outcome == 'success' }}" in publish_block
+    assert '--files-from-raw primary_upload_files.txt' in publish_block
     assert source.count('cancel-in-progress: false') == 1

@@ -18,6 +18,7 @@ def main():
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     runs = sorted(args.raw_root.glob("tradingview/*/*/metadata.json"))
+    runs += sorted(args.raw_root.glob("phantom/tradingview/*/*/metadata.json"))
     if not runs:
         raise SystemExit("No raw archive was created; refusing to publish processed data")
     for metadata in runs:

@@ -77,6 +77,7 @@ def _fetch_range_with_overlap(
     initial_bars: int,
     max_bars: int,
     inspect_snapshot=None,
+    enforce_timestamp_overlap=True,
 ) -> tuple[Any, Dict[str, Any]]:
     cutoff_ts = range_cutoff_ts(existing_df, overlap_bars)
     n_bars = max(1, min(int(initial_bars), int(max_bars)))
@@ -94,6 +95,10 @@ def _fetch_range_with_overlap(
         snapshot_first_ts = float(received["ts"].iloc[0]) if not received.empty else None
         snapshot_last_ts = float(received["ts"].iloc[-1]) if not received.empty else None
         fetched = received.iloc[:-1].reset_index(drop=True)
+        if not enforce_timestamp_overlap:
+            # Protected writes are authorized by a sequence anchor later.
+            # Timestamp reconstruction must not prevent preserving a snapshot.
+            break
         logger.info(
             "range snapshot symbol=%s:%s tf=%s requested=%s stable_rows=%s first_ts=%s last_ts=%s cutoff_ts=%s",
             symbol,
@@ -130,6 +135,12 @@ def _fetch_range_with_overlap(
 
     if fetched is None:
         fetched = normalize_frame(None, drop_latest_candle=True, is_range=True)
+    if not enforce_timestamp_overlap:
+        if inspect_snapshot is not None:
+            inspect_snapshot(received)
+        return fetched, {"cutoff_ts": cutoff_ts, "fetched_n_bars": int(n_bars),
+                         "snapshot_first_ts": snapshot_first_ts, "snapshot_last_ts": snapshot_last_ts,
+                         "replacement_start_ts": None, "join_policy": "unique_source_sequence"}
     if cutoff_ts is not None and not fetched.empty and float(fetched["ts"].min()) > cutoff_ts:
         raise RuntimeError(
             f"Range snapshot does not cover required overlap: earliest_ts={fetched['ts'].min()} "
@@ -166,7 +177,7 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--overlap-bars", type=int, default=30)
     p.add_argument("--initial-bars", type=int, default=5000)
     p.add_argument("--max-bars", type=int, default=5000)
-    p.add_argument("--range-overlap-bars", type=int, default=300)
+    p.add_argument("--range-overlap-bars", type=int, default=2)
     p.add_argument("--range-initial-bars", type=int, default=2000)
     p.add_argument("--range-max-bars", type=int, default=12000)
     p.add_argument("--range-source-policy", choices=("protect", "report-only"), default="protect",
@@ -250,6 +261,7 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                     initial_bars=max(1, int(args.range_initial_bars)),
                     max_bars=max(1, int(args.range_max_bars)),
                     inspect_snapshot=snapshots.append,
+                    enforce_timestamp_overlap=getattr(args, "range_source_policy", "protect") != "protect",
                 )
                 diag["configured_overlap_bars"] = int(max(1, int(args.range_overlap_bars)))
             else:
@@ -375,6 +387,7 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
             logger.exception("Raw archive failed; stopping collection before any further merges")
             raise
         except Exception as exc:  # pragma: no cover
+            logger.exception("Collection failed symbol=%s timeframe=%s", job.symbol, tf)
             summary["failed"].append(
                 {"symbol": job.symbol, "timeframe": job.timeframe, "error": f"{type(exc).__name__}: {exc}"}
             )

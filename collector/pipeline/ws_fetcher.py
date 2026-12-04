@@ -51,10 +51,11 @@ def _random_id(prefix: str) -> str:
 
 
 class TradingViewWSFetcher:
-    def __init__(self, *, timeout_sec: int = 30, page_step: int = 2000, raw_archive=None) -> None:
+    def __init__(self, *, timeout_sec: int = 30, page_step: int = 2000, raw_archive=None, phantom_bars: bool = False) -> None:
         self.timeout_sec = int(timeout_sec)
         self.page_step = int(page_step)
         self.raw_archive = raw_archive
+        self.phantom_bars = bool(phantom_bars)
 
     def fetch_latest_range(self, *, symbol: str, broker: str, timeframe: str, n_bars: int) -> pd.DataFrame:
         if not re.fullmatch(r"[0-9]+[rR]", str(timeframe).strip()):
@@ -228,7 +229,7 @@ class TradingViewWSFetcher:
             resolved_symbol_id = "symbol_1"
             if is_range:
                 resolve_payload = {
-                    "inputs": {"phantomBars": False, "range": int(range_n)},
+                    "inputs": {"phantomBars": self.phantom_bars, "range": int(range_n)},
                     "symbol": {"adjustment": "splits", "session": "regular", "symbol": symbol},
                     "type": RANGE_TYPE,
                 }
@@ -238,6 +239,8 @@ class TradingViewWSFetcher:
                 resolve_string = f'={{"symbol":"{symbol}","adjustment":"splits","session":"regular"}}'
                 create_interval = str(interval)
 
+            if raw_request is not None:
+                raw_request.archive.record(raw_request.fields, "series_definition", resolve_string.encode())
             await send_msg(ws, "resolve_symbol", [chart_session, resolved_symbol_id, resolve_string])
             await send_msg(ws, "create_series", [chart_session, series_id, series_id, resolved_symbol_id, create_interval, initial_bars, ""])
             await send_msg(ws, "switch_timezone", [chart_session, "exchange"])
