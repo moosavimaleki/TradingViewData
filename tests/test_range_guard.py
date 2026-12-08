@@ -107,9 +107,9 @@ def test_seam_replaces_only_candidate_suffix_with_unique_matching_context():
     incoming = simple()
     old = normalize_frame(incoming.iloc[:30], drop_latest_candle=False, is_range=True)
     old.loc[28:, ['open', 'high', 'low', 'close']] += 10
-    planned, decision = plan_update(old, incoming, overlap_bars=12)
+    planned, decision = plan_update(old, incoming)
     assert decision['decision'] == 'replace_candidate_suffix'
-    assert decision['replaced_rows'] == 2 and decision['anchor_rows'] == 8
+    assert decision['replaced_rows'] == 30 and decision['anchor_rows'] == 8
     assert_frame_equal(planned.iloc[:28].reset_index(drop=True), old.iloc[:28].reset_index(drop=True))
     assert_frame_equal(planned, normalize_frame(incoming, drop_latest_candle=False, is_range=True))
 
@@ -138,16 +138,17 @@ def test_fine_islands_are_not_stitched_over_unknown_rows():
     assert len(planned) == 15
     old = normalize_frame(incoming.iloc[:12], drop_latest_candle=False, is_range=True)
     planned, decision = plan_update(old, incoming)
-    assert decision['accepted_source_rows'][1] == 14
-    assert len(planned) == 15  # Stops at the first unknown boundary.
+    assert planned is None  # The latest clean island has no anchor in old.
+    assert decision['decision'] == 'preserve_primary'
 
 
-def test_candidate_from_outside_configured_overlap_cannot_rewrite_history():
+def test_earliest_valid_context_can_replace_more_than_the_old_overlap():
     incoming = simple()
     old = normalize_frame(incoming.iloc[:30], drop_latest_candle=False, is_range=True)
     old.loc[20:, ['open', 'high', 'low', 'close']] += 10
-    planned, _ = plan_update(old, incoming, overlap_bars=5)
-    assert planned is None
+    planned, decision = plan_update(old, incoming)
+    assert decision['replaced_rows'] == 30
+    assert_frame_equal(planned, normalize_frame(incoming, drop_latest_candle=False, is_range=True))
 
 
 def test_classification_boundaries_cannot_split_a_shared_timestamp_group():

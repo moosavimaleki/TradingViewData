@@ -79,7 +79,7 @@ def _fetch_range_with_overlap(
     inspect_snapshot=None,
     enforce_timestamp_overlap=True,
 ) -> tuple[Any, Dict[str, Any]]:
-    cutoff_ts = range_cutoff_ts(existing_df, overlap_bars)
+    cutoff_ts = range_cutoff_ts(existing_df, overlap_bars) if enforce_timestamp_overlap else None
     n_bars = max(1, min(int(initial_bars), int(max_bars)))
     fetched = None
     snapshot_first_ts = snapshot_last_ts = None
@@ -140,7 +140,7 @@ def _fetch_range_with_overlap(
             inspect_snapshot(received)
         return fetched, {"cutoff_ts": cutoff_ts, "fetched_n_bars": int(n_bars),
                          "snapshot_first_ts": snapshot_first_ts, "snapshot_last_ts": snapshot_last_ts,
-                         "replacement_start_ts": None, "join_policy": "unique_source_sequence"}
+                         "replacement_start_ts": None, "join_policy": "earliest-exact-ohlcv-v2"}
     if cutoff_ts is not None and not fetched.empty and float(fetched["ts"].min()) > cutoff_ts:
         raise RuntimeError(
             f"Range snapshot does not cover required overlap: earliest_ts={fetched['ts'].min()} "
@@ -177,7 +177,10 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--overlap-bars", type=int, default=30)
     p.add_argument("--initial-bars", type=int, default=5000)
     p.add_argument("--max-bars", type=int, default=5000)
-    p.add_argument("--range-overlap-bars", type=int, default=2)
+    p.add_argument("--range-overlap-bars", type=int, default=2,
+                   help="Legacy report-only timestamp overlap; not a limit on protected newest-wins merges")
+    p.add_argument("--range-context-bars", type=int, default=8,
+                   help="Exact unique UTC/OHLCV sequence length for protected newest-wins merges (minimum 2)")
     p.add_argument("--range-initial-bars", type=int, default=2000)
     p.add_argument("--range-max-bars", type=int, default=12000)
     p.add_argument("--range-source-policy", choices=("protect", "report-only"), default="protect",
@@ -186,7 +189,10 @@ def _parse_args() -> argparse.Namespace:
                    help="Keep M1-replayed blocks only outside known archive coverage, in separate evidence files")
     p.add_argument("--range-reference-bars", type=int, default=10000)
     p.add_argument("--log-level", default=os.getenv("TV_SIMPLE_COLLECTOR_LOG_LEVEL", "INFO"))
-    return p.parse_args()
+    args = p.parse_args()
+    if args.range_context_bars < 2:
+        p.error('--range-context-bars must be at least 2')
+    return args
 
 
 def _run_collection(args, raw_archive: RawArchive) -> None:
@@ -263,7 +269,11 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                     inspect_snapshot=snapshots.append,
                     enforce_timestamp_overlap=getattr(args, "range_source_policy", "protect") != "protect",
                 )
-                diag["configured_overlap_bars"] = int(max(1, int(args.range_overlap_bars)))
+                if getattr(args, "range_source_policy", "protect") == "protect":
+                    diag["join_policy"] = "earliest-exact-ohlcv-v2"
+                    diag["configured_context_bars"] = int(getattr(args, "range_context_bars", 8))
+                else:
+                    diag["configured_overlap_bars"] = int(max(1, int(args.range_overlap_bars)))
             else:
                 n_bars = compute_time_n_bars(
                     existing_df=old_df,
@@ -319,7 +329,7 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                         "captured_at_UTC": datetime.now(timezone.utc).isoformat()}
                 folder = data_root/"range_guard"/raw_archive.run_id/exchange/tf/symbol
                 merge_stats = guarded_save(out_file, old_df, snapshots[-1], minute, folder=folder, meta=meta,
-                    overlap_bars=max(1, int(args.range_overlap_bars)),
+                    context_bars=getattr(args, "range_context_bars", 8),
                     fallback=getattr(args, "range_fallback", "missing-only"), reference_error=reference_error)
                 diag["source_guard"] = merge_stats["source_guard"]
                 if not merge_stats["primary_modified"]:

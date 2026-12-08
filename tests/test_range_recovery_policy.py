@@ -27,12 +27,12 @@ def sample(n=40):
     return frame
 
 
-def test_two_candle_budget_uses_anchor_before_frozen_boundary():
+def test_newest_wins_from_first_context_not_the_old_two_candle_boundary():
     incoming = sample()
     current = normalize_frame(incoming.iloc[:30], drop_latest_candle=False, is_range=True)
     current.loc[28:, ['open', 'high', 'low', 'close']] += 10
     planned, report = plan_update(current, incoming)
-    assert report['replaced_rows'] == 2
+    assert report['replaced_rows'] == 30
     assert_frame_equal(planned.iloc[:28], current.iloc[:28])
     assert_frame_equal(planned, normalize_frame(incoming, drop_latest_candle=False, is_range=True))
 
@@ -48,22 +48,22 @@ def test_moved_timestamps_never_authorize_primary_rewrite(shift):
     assert_frame_equal(current, before)
 
 
-def test_older_eligible_anchor_cannot_exceed_two_candle_budget():
+def test_older_eligible_context_replaces_the_full_old_suffix():
     incoming = sample()
     current = normalize_frame(incoming.iloc[:30], drop_latest_candle=False, is_range=True)
     current.loc[27:, ['open', 'high', 'low', 'close']] += 10
-    planned, _ = plan_update(current, incoming)
-    assert planned is None
+    planned, report = plan_update(current, incoming)
+    assert report['replaced_rows'] == 30
+    assert_frame_equal(planned, normalize_frame(incoming, drop_latest_candle=False, is_range=True))
 
 
-def test_default_budget_never_expands_to_whole_same_second_group():
+def test_newest_wins_preserves_the_full_same_timestamp_group_and_order():
     incoming = sample()
     incoming.loc[27:29, 'ts'] = incoming.ts.iloc[27]
     current = normalize_frame(incoming.iloc[:30], drop_latest_candle=False, is_range=True)
     planned, report = plan_update(current, incoming)
-    if planned is not None:
-        assert report['replaced_rows'] <= 2
-        assert_frame_equal(planned.iloc[:28], current.iloc[:28])
+    assert report['replaced_rows'] == 30
+    assert_frame_equal(planned, normalize_frame(incoming, drop_latest_candle=False, is_range=True))
 
 
 def test_nullable_numeric_m1_does_not_trigger_numpy_isfinite_error():
@@ -111,7 +111,8 @@ def test_protected_download_is_preserved_even_when_timestamp_overlap_is_unavaila
         timeframe='100R', existing_df=old, overlap_bars=2, initial_bars=2000, max_bars=12000,
         inspect_snapshot=observed.append, enforce_timestamp_overlap=False)
     assert len(frame) == 39 and len(observed[0]) == 40
-    assert diag['join_policy'] == 'unique_source_sequence'
+    assert diag['join_policy'] == 'earliest-exact-ohlcv-v2'
+    assert diag['cutoff_ts'] is None
 
 
 @pytest.mark.parametrize('guard_ok', [False, True])
