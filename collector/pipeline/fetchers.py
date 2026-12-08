@@ -8,29 +8,15 @@ from typing import Dict
 
 import pandas as pd
 
-try:
-    from tvDatafeed import Interval, TvDatafeed
-except ImportError as exc:  # pragma: no cover
-    raise SystemExit(
-        "tvDatafeed is not installed.\n"
-        "Install it with:\n"
-        "pip install --upgrade --no-cache-dir git+https://github.com/rongardF/tvdatafeed.git"
-    ) from exc
+from .go_time_client import GoTimeClient
 
-INTERVAL_MAP: Dict[str, object] = {
-    "1m": Interval.in_1_minute,
-    "3m": Interval.in_3_minute,
-    "5m": Interval.in_5_minute,
-    "15m": Interval.in_15_minute,
-    "30m": Interval.in_30_minute,
-    "45m": Interval.in_45_minute,
-    "1h": Interval.in_1_hour,
-    "2h": Interval.in_2_hour,
-    "3h": Interval.in_3_hour,
-    "4h": Interval.in_4_hour,
-    "1d": Interval.in_daily,
-    "1w": Interval.in_weekly,
-    "1M": Interval.in_monthly,
+# Compatibility name for existing callers/tests; no tvDatafeed package is imported.
+TvDatafeed = GoTimeClient
+
+INTERVAL_MAP: Dict[str, str] = {
+    "1m": "1", "3m": "3", "5m": "5", "15m": "15", "30m": "30", "45m": "45",
+    "1h": "60", "2h": "120", "3h": "180", "4h": "240",
+    "1d": "1D", "1w": "1W", "1M": "1M",
 }
 
 TIMEFRAME_SECONDS: Dict[str, int] = {
@@ -66,10 +52,13 @@ class TvDatafeedFetcher:
                 exchange=exchange,
                 interval=INTERVAL_MAP[timeframe],
                 n_bars=int(n_bars),
+                raw_request=raw_request,
             )
             if raw_request is not None:
                 raw_request.frame(frame)
-        # tvDatafeed's parser calls datetime.fromtimestamp() without a
+        # The Go client already supplies UTC. Retain the older adapter's
+        # compatibility handling for imported or injected naive frames.
+        # tvDatafeed's old parser called datetime.fromtimestamp() without a
         # timezone. Reverse that conversion using the actual host timezone;
         # runners in UTC must not inherit this workstation's Tehran offset.
         if frame is not None and not frame.empty:

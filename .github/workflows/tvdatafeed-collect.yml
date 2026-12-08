@@ -132,6 +132,9 @@ jobs:
             sleep 5
           done
 
+      - name: Verify bundled trading-view-client executable
+        run: python scripts/verify_trading_view_client.py
+
       - name: Install rclone (required for raw backup)
         env:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}

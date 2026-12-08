@@ -1,0 +1,19 @@
+{
+  "upstream": "https://github.com/moosavimaleki/trading-view-client",
+  "source_commit": "6e01a4dd3195376682c1f539cb0388ade2c06856",
+  "source_clean": true,
+  "source_tree_sha256": "848da58b646300e111c27d89fb3e52913e4844a947dd20bc339e41f8545b4cb2",
+  "source_tree_hash_scope": "Sorted relative path + NUL + bytes + NUL for root and cmd/**/*.go, go.mod, go.sum",
+  "go_version": "go version go1.26.8 linux/amd64",
+  "goos": "linux",
+  "goarch": "amd64",
+  "cgo_enabled": false,
+  "command": "CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags=\"-s -w -buildid=\" -o tvfeed ./cmd/tvfeed",
+  "archive": "tvfeed-linux-amd64.gz",
+  "archive_sha256": "edc0b302318414dd61233e159062097eb56198de7647787d54b0efefb34adf8d",
+  "binary_sha256": "91a7d78f7337f241768e75a38784d8afa2dc9e374fd19febd1f458952c9ffa82",
+  "binary_bytes": 6574206,
+  "dependencies": {
+    "github.com/coder/websocket": "v1.8.15"
+  }
+}

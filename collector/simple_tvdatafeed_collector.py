@@ -169,7 +169,7 @@ def _fetch_range_with_overlap(
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="Simple incremental collector using tvdatafeed + custom TradingView WS for range bars."
+        description="Incremental collector using bundled trading-view-client + custom TradingView WS for range bars."
     )
     p.add_argument("--config", default="config/collect_jobs.json")
     p.add_argument("--data-root", default="data")
@@ -229,7 +229,7 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
         is_range = is_range_timeframe(tf)
         if not is_range and tf not in INTERVAL_MAP:
             summary["skipped"].append(
-                {"symbol": job.symbol, "timeframe": job.timeframe, "reason": "unsupported timeframe for tvdatafeed"}
+                {"symbol": job.symbol, "timeframe": job.timeframe, "reason": "unsupported time-bar resolution"}
             )
             continue
 
@@ -252,7 +252,7 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                 tf,
                 run_year,
                 len(old_df),
-                "tradingview_ws" if is_range else "tvdatafeed",
+                "tradingview_ws" if is_range else "trading_view_client",
             )
 
             if is_range:
@@ -366,7 +366,7 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                 {
                     "symbol": f"{symbol}:{exchange}",
                     "timeframe": tf,
-                    "mode": "tradingview_ws" if is_range else "tvdatafeed",
+                    "mode": "tradingview_ws" if is_range else "trading_view_client",
                     "run_year": int(run_year),
                     "fetched_rows": int(len(new_df)),
                     "rows_before": int(merge_stats["rows_before"]),

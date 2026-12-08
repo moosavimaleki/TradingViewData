@@ -4,7 +4,7 @@
 
 - `simple_tvdatafeed_collector.py`: Runner
 - `pipeline/config.py`: خواندن jobها و نرمال‌سازی تنظیمات
-- `pipeline/fetchers.py`: دریافت time-bar با `tvdatafeed`
+- `pipeline/fetchers.py`: دریافت time-bar با بیلد ثابت `trading-view-client` از طریق `go_time_client.py`
 - `pipeline/ws_fetcher.py`: دریافت range-bar مثل `100R` با websocket
 - `pipeline/normalize.py`: نرمال‌سازی دیتافریم (تبدیل `ts` به epoch-seconds و حذف آخرین کندل)
 - `pipeline/storage.py`: خواندن/ادغام/ذخیره Parquet سالانه
@@ -62,8 +62,9 @@ GitHub همراه باشد. شواهد تغییر تاریخچه، دلیل ان
 بازنویسی مسیر `protect` نیست. تصمیم جدید در [ADR مرج](../docs/adr/0002-latest-clean-range-suffix.fa.md) ثبت شده است.
 
 مبنای زمان ذخیره‌شده UTC و واحد `ts` ثانیه است. workflow صراحتاً `TZ=UTC`
-دارد. زمان naive خروجی tvDatafeed بر اساس timezone واقعی میزبان به UTC
-برگردانده می‌شود؛ `TVDATAFEED_NAIVE_TZ` فقط override صریح این رفتار است.
+دارد. کلاینت Go زمان Unix سرور را مستقیماً به index دارای timezone UTC تبدیل
+می‌کند. سازگاری ورودی‌های قدیمی naive همچنان حفظ شده است؛
+`TVDATAFEED_NAIVE_TZ` فقط override صریح timezone برای همین ورودی‌های قدیمی است.
 زمان محلی مبهم در مرز DST به‌جای حدس‌زدن رد می‌شود. تبدیل timestamp متنی نیز
 مستقل از واحد داخلی datetime در pandas است.
 
@@ -73,6 +74,17 @@ GitHub همراه باشد. شواهد تغییر تاریخچه، دلیل ان
 python collector/simple_tvdatafeed_collector.py \
   --config config/collect_jobs.json \
   --data-root data
+```
+
+دریافت زمانی به‌صورت پیش‌فرض مهمان است. کلاینت جدید نام کاربری/رمز عبور
+`TRADINGVIEW_USERNAME` و `TRADINGVIEW_PASSWORD` را مصرف نمی‌کند؛ توکن آمادهٔ
+TradingView را می‌توان با `TV_AUTH_TOKEN` به محیط subprocess داد.
+هیچ توکنی داخل بیلد نیست. runner لینوکسی amd64 فقط فایل فشردهٔ داخل همین
+ریپو را با SHA-256 بررسی و باز می‌کند؛ نصب Go یا دسترسی به ریپوی خصوصی لازم نیست.
+جزئیات نسخه و ساخت در [راهنمای بیلد](../vendor/trading-view-client/README.md) است.
+
+```bash
+python scripts/verify_trading_view_client.py
 ```
 
 ## آرشیو خام و بازیابی
@@ -111,7 +123,7 @@ collector همیشه زیر `DATA_ROOT/raw` یک مسیر جدید شامل زم
 
 - پیام ورودی WebSocket پیش از decode/parse با همان bytes ثبت می‌شود، حتی برای پاسخ ناقص یا نامعتبر.
 - دیتافریم ورودی همراه ستون‌ها، index و timezone در Arrow IPC ثبت می‌شود؛ آخرین کندل هم حفظ می‌شود.
-- برای time-bar، خام یعنی خروجی کتابخانهٔ `tvDatafeed` پیش از اصلاح timezone در این پروژه.
+- برای time-bar جدید، رویداد `client_stdout` خروجی کامل و اصلی NDJSON کلاینت را پیش از parse پایتون، حتی در خطا یا timeout، ثبت می‌کند. این خروجیِ کلاینت است، نه بایت‌های سوکت؛ `frame_arrow` نیز کندل‌های دریافتی را با index UTC و آخرین کندل حفظ می‌کند. rawهای قدیمی `tvDatafeed` بدون تغییر باقی می‌مانند.
 - `sequence` ترتیب دریافت، و `request_id` مرز هر درخواست را مشخص می‌کنند؛ timestamp شناسه نیست.
 - فایل تنظیمات اجرا و شناسهٔ اجرای GitHub هم ثبت می‌شوند؛ credential و پیام‌های ارسالی احراز هویت ثبت نمی‌شوند.
 
