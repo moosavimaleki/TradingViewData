@@ -36,6 +36,7 @@ jobs:
           test -n "$RCLONE_CONF"
           mkdir -p ~/.config/rclone
           printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
           echo "RUN_DATE=$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
       - name: Download closed weekly bundles and assemble by verified parent lineage
         run: |

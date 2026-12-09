@@ -166,6 +166,7 @@ jobs:
 
           mkdir -p ~/.config/rclone
           printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
           echo "RCLONE_ENABLED=1" >> "$GITHUB_ENV"
           echo "RCLONE_REMOTE_PATH=gdrive_work:" >> "$GITHUB_ENV"
 
