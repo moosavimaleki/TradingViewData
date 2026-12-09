@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -75,6 +76,28 @@ def backup_range(remote):
     return before
 
 
+def preserve_misfiled_time_years(old, current_year, remote, data_root):
+    """Publish misplaced time buckets to their own years BEFORE trimming source."""
+    years=pd.to_datetime(old.ts,unit='s',utc=True).dt.year
+    for year in sorted(set(years)-{current_year}):
+        spill=old.loc[years==year].reset_index(drop=True)
+        destination=remote.rsplit('/',1)[0]+f'/{year}.parquet'
+        before=remote_metadata(destination,missing_ok=True)
+        local=data_root/'annual-spill'/hashlib.sha256(destination.encode()).hexdigest()/f'{year}.parquet'
+        if before:
+            download(destination,local)
+            existing=normalize_frame(pd.read_parquet(local),drop_latest_candle=False)
+            if not pd.to_datetime(existing.ts,unit='s',utc=True).dt.year.eq(year).all():
+                raise ValueError('The destination time year also needs repair; refusing recursive guessing')
+            # Existing correctly partitioned buckets take priority on conflict.
+            spill=normalize_frame(pd.concat([spill,existing],ignore_index=True),drop_latest_candle=False)
+        _write_parquet_atomic(local,spill)
+        receipt=upload(local,destination,expected_md5=before['Hashes']['md5'] if before else None)
+        atomic_json(local.with_suffix('.receipt.json'),receipt)
+        logging.info('Preserved misplaced time rows into UTC year=%s remote=%s rows=%s',year,destination,len(spill))
+    return old.loc[years==current_year].reset_index(drop=True)
+
+
 def publish(args):
     manifest_path = args.output/'annual_manifest.json'
     manifest = json.loads(manifest_path.read_text())
@@ -127,7 +150,7 @@ def publish(args):
             download(remote, base)
             old = normalize_frame(pd.read_parquet(base), drop_latest_candle=False)
             if not pd.to_datetime(old.ts, unit='s', utc=True).dt.year.eq(int(local.stem)).all():
-                raise ValueError('Legacy time annual has misfiled years; no silent overwrite')
+                old=preserve_misfiled_time_years(old,int(local.stem),remote,args.data_root)
             merged = normalize_frame(pd.concat([old, pd.read_parquet(local)], ignore_index=True), drop_latest_candle=False)
             _write_parquet_atomic(local, merged)
             item.update(rows=len(merged), sha256=sha256(local))

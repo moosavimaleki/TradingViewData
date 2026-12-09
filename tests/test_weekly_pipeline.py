@@ -10,7 +10,7 @@ import yaml
 
 from collector.pipeline.weekly import open_week, save_week, unpack_bundle, read_week
 from scripts import weekly_pipeline as pipeline
-from scripts.annual_weekly import backup_range
+from scripts.annual_weekly import backup_range, preserve_misfiled_time_years
 
 
 def frame(ts):
@@ -79,6 +79,23 @@ def test_backup_is_verified_before_annual_replacement_and_never_overwritten(tmp_
         backup_range(str(target))
 
 
+@pytest.mark.skipif(not shutil.which('rclone'),reason='rclone unavailable')
+def test_misfiled_time_bars_are_saved_to_correct_year_before_trimming_source(tmp_path,monkeypatch):
+    monkeypatch.setattr(pipeline,'RATE_FLAGS',[])
+    remote=tmp_path/'drive/B/1d/S/2026.parquet'
+    remote.parent.mkdir(parents=True)
+    times=[pd.Timestamp(t).timestamp() for t in ['2025-12-30T00:00:00Z','2026-01-01T00:00:00Z']]
+    old=frame(times).drop(columns='range_segment')
+    old.to_parquet(remote,index=False)
+    correct=frame(times[:1]).drop(columns='range_segment');correct.close=1.7
+    correct.to_parquet(remote.with_name('2025.parquet'),index=False)
+    kept=preserve_misfiled_time_years(old,2026,str(remote),tmp_path/'local')
+    assert kept.ts.tolist()==times[1:]
+    assert len(pd.read_parquet(remote))==2  # Original is not trimmed until the caller publishes.
+    prior=pd.read_parquet(remote.with_name('2025.parquet'))
+    assert len(prior)==1 and prior.close.iloc[0]==1.7
+
+
 def test_drive_calls_are_rate_limited_and_do_not_walk_historical_trees(monkeypatch):
     commands=[]
     def run(command,**kwargs):
@@ -114,3 +131,21 @@ def test_all_workflow_shell_steps_parse_as_bash():
                 assert result.returncode==0,(path,step.get('name'),result.stderr)
                 count+=1
     assert count>15
+
+
+def test_workflow_pins_calendar_fields_from_one_UTC_clock_read(tmp_path):
+    import os
+    workflow=yaml.safe_load(Path('.github/workflows/tvdatafeed-collect.yml').read_text())
+    script=next(step['run'] for step in workflow['jobs']['run']['steps'] if step.get('name')=='Pin RUN_YEAR (UTC)')
+    clock=tmp_path/'date'
+    clock.write_text('#!/bin/sh\ntest "$1" = "-u" || exit 1\nprintf "call\\n" >> "${GITHUB_ENV}.calls"\nprintf "%s\\n" "2026-12-31T23:59:59Z"\n')
+    clock.chmod(0o755)
+    output=tmp_path/'pinned.env'
+    result=subprocess.run(['bash','-euc',script],text=True,capture_output=True,
+        env={**os.environ,'PATH':str(tmp_path)+os.pathsep+os.environ['PATH'],
+             'GITHUB_ENV':str(output),'TZ':'Pacific/Apia'})
+    assert result.returncode==0,result.stderr
+    pinned=dict(line.split('=',1) for line in output.read_text().splitlines())
+    assert pinned=={'RUN_YEAR':'2026','RUN_DATE_UTC':'2026-12-31',
+        'RUN_TS_UTC':'2026-12-31T23:59:59Z','RUN_STAMP_UTC':'2026-12-31T23-59-59Z'}
+    assert Path(str(output)+'.calls').read_text().splitlines()==['call']
