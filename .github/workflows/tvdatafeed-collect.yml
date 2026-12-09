@@ -170,13 +170,19 @@ jobs:
           echo "RCLONE_ENABLED=1" >> "$GITHUB_ENV"
           echo "RCLONE_REMOTE_PATH=gdrive_work:" >> "$GITHUB_ENV"
 
+      - name: Recheck gold session after setup delays
+        id: collect_session
+        run: python scripts/gold_session.py --github-output "$GITHUB_OUTPUT"
+
       - name: Pull current and previous verified weekly bundles (no annual downloads)
+        if: steps.collect_session.outputs.is_open == 'true'
         run: |
           python scripts/weekly_pipeline.py --remote "$RCLONE_REMOTE_PATH" \
             --data-root "${{ github.event.inputs.data_root || 'data' }}" --date "$RUN_DATE_UTC" pull
 
       - name: Run simple tvdatafeed collector
         id: collect
+        if: steps.collect_session.outputs.is_open == 'true'
         env:
           PYTHONUNBUFFERED: "1"
         run: |

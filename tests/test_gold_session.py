@@ -64,5 +64,12 @@ def test_workflow_only_collects_gold_half_hourly_after_market_gate():
     assert "needs.market_gate.outputs.is_open == 'true'" in run['if']
     assert 'scripts/gold_session.py' in str(d['jobs']['market_gate'])
     assert 'secrets.RCLONE_WORK_CONF' in str(run)
+    steps=run['steps']
+    check=next(i for i,s in enumerate(steps) if s.get('id')=='collect_session')
+    for name in ['Pull current and previous verified weekly bundles (no annual downloads)',
+                 'Run simple tvdatafeed collector']:
+        index=next(i for i,s in enumerate(steps) if s.get('name')==name)
+        assert check<index
+        assert "steps.collect_session.outputs.is_open == 'true'" in steps[index]['if']
     config=json.loads(Path('config/collect_jobs_gold_100r.json').read_text())
     assert config['jobs']==[{'enabled':True,'source':'tradingview','symbol':'XAUUSD','broker':'BLACKBULL','timeframe':'100R'}]
