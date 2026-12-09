@@ -1,0 +1,11 @@
+{
+  "jobs": [
+    {
+      "enabled": true,
+      "source": "tradingview",
+      "symbol": "XAUUSD",
+      "broker": "BLACKBULL",
+      "timeframe": "100R"
+    }
+  ]
+}

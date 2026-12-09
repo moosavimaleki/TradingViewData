@@ -1,5 +1,24 @@
 # Collector
 
+## اجرای آزمایشی طلا هر نیم‌ساعت
+
+زمان‌بندی تولیدی فعلاً فقط `BLACKBULL:XAUUSD/100R` را از
+`config/collect_jobs_gold_100r.json` اجرا می‌کند. cron هر نیم‌ساعت است؛ پیش از
+نصب وابستگی‌ها، `scripts/gold_session.py` ساعت واقعی را با `America/New_York`
+بررسی می‌کند: از یکشنبه ۱۸ تا جمعه ۱۷، به‌جز وقفهٔ روزانهٔ ۱۷ تا ۱۸.
+تغییر DST خودکار است؛ منظور تعطیلی آخرهفتهٔ بازار است، نه حذف کور یکشنبهٔ UTC.
+این تقویم ساعات معمول طلاست، نه تضمین ساعات دقیق همهٔ بروکرها. تعطیلی‌های خاص
+و early-close اعلامی بروکر باید در `config/gold_market_closures.json` با بازه‌های
+UTC صریح `start`، `end` و `reason` ثبت شوند؛ فعلاً این فهرست خالی است.
+زمان اجرای cron در GitHub تضمین دقیق دقیقه‌ای ندارد و ممکن است دیر آغاز شود.
+
+secret اتصال جدید `RCLONE_WORK_CONF` است و remote آن `gdrive_work:`، با
+`root_folder_id` پوشهٔ `market-data`. مقدار secret از فایل محلیِ محافظت‌شدهٔ
+`~/.config/rclone/tradingview-github-actions.conf` تنظیم می‌شود؛ credentials
+نباید در git ثبت شوند. `RCLONE_CONF` قدیمیِ workflowهای Faraz تغییر داده نمی‌شود.
+OAuth در حالت Testing برای انتشار دائمی مناسب نیست؛ وضعیت انتشار باید اصلاح
+و سپس احراز هویت تازه انجام شود تا refresh token آزمایشی هفت‌روزه استفاده نشود.
+
 ## ذخیرهٔ هفتگی جدید
 
 workflow جدید به‌جای دریافت parquet کل سال، فقط بستهٔ هفتهٔ جاری و پیشینی را

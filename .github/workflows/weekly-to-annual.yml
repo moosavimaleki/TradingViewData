@@ -18,8 +18,8 @@ jobs:
     env:
       TZ: UTC
       PYTHONUNBUFFERED: '1'
-      RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
-      REMOTE: ${{ vars.GDRIVE_REMOTE_PATH || 'gdrive:market-data' }}
+      RCLONE_CONF: ${{ secrets.RCLONE_WORK_CONF }}
+      REMOTE: 'gdrive_work:'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

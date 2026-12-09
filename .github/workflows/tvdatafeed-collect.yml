@@ -1,19 +1,18 @@
-name: Collect Market Data (tvdatafeed)
+name: Collect Gold 100R (30 Minutes)
 
 on:
   schedule:
-    - cron: "0 */6 * * *"
-    - cron: "0 1-5,7-11,13-17,19-23 * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       run_mode:
         description: "Run mode: auto|major|minor"
         required: true
-        default: "auto"
+        default: "minor"
       config_path:
         description: "Path to jobs config"
         required: true
-        default: "config/collect_jobs.json"
+        default: "config/collect_jobs_gold_100r.json"
       data_root:
         description: "Output data root"
         required: true
@@ -40,7 +39,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  market_gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      is_open: ${{ steps.session.outputs.is_open }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check New York gold session before installing dependencies
+        id: session
+        run: python3 scripts/gold_session.py --github-output "$GITHUB_OUTPUT"
+
   run:
+    needs: market_gate
+    if: needs.market_gate.outputs.is_open == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -69,7 +82,7 @@ jobs:
       - name: Resolve run mode and effective config
         run: |
           set -euo pipefail
-          BASE_CONFIG_PATH="${{ github.event.inputs.config_path || 'config/collect_jobs.json' }}"
+          BASE_CONFIG_PATH="${{ github.event.inputs.config_path || 'config/collect_jobs_gold_100r.json' }}"
           EVENT_NAME="${{ github.event_name }}"
           EVENT_SCHEDULE="${{ github.event.schedule || '' }}"
           INPUT_MODE="${{ github.event.inputs.run_mode || 'auto' }}"
@@ -77,11 +90,8 @@ jobs:
 
           RUN_MODE="auto"
           if [ "$EVENT_NAME" = "schedule" ]; then
-            if [ "$EVENT_SCHEDULE" = "0 */6 * * *" ]; then
-              RUN_MODE="major"
-            elif [ "$EVENT_SCHEDULE" = "0 1-5,7-11,13-17,19-23 * * *" ]; then
-              RUN_MODE="minor"
-            fi
+            BASE_CONFIG_PATH="config/collect_jobs_gold_100r.json"
+            RUN_MODE="minor"
           fi
 
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_MODE" != "auto" ]; then
@@ -89,11 +99,7 @@ jobs:
           fi
 
           if [ "$RUN_MODE" = "auto" ]; then
-            if [ $((10#$HOUR_UTC % 6)) -eq 0 ]; then
-              RUN_MODE="major"
-            else
-              RUN_MODE="minor"
-            fi
+            RUN_MODE="minor"
           fi
 
           if [ "$RUN_MODE" = "major" ]; then
@@ -137,32 +143,31 @@ jobs:
 
       - name: Install rclone (required for raw backup)
         env:
-          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          RCLONE_CONF: ${{ secrets.RCLONE_WORK_CONF }}
         run: |
           set -euo pipefail
           if [ -n "${RCLONE_CONF:-}" ]; then
             sudo apt-get update
             sudo apt-get install -y rclone
           else
-            echo "::error::RCLONE_CONF is required to preserve raw data before publishing updates."
+            echo "::error::RCLONE_WORK_CONF is required to preserve raw data before publishing updates."
             exit 1
           fi
 
       - name: Configure rclone (OAuth)
         env:
-          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
-          GDRIVE_REMOTE_PATH: ${{ vars.GDRIVE_REMOTE_PATH }}
+          RCLONE_CONF: ${{ secrets.RCLONE_WORK_CONF }}
         run: |
           set -euo pipefail
           if [ -z "${RCLONE_CONF:-}" ]; then
-            echo "::error::RCLONE_CONF is required for raw backups."
+            echo "::error::RCLONE_WORK_CONF is required for raw backups."
             exit 1
           fi
 
           mkdir -p ~/.config/rclone
           printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
           echo "RCLONE_ENABLED=1" >> "$GITHUB_ENV"
-          echo "RCLONE_REMOTE_PATH=${GDRIVE_REMOTE_PATH:-gdrive:market-data}" >> "$GITHUB_ENV"
+          echo "RCLONE_REMOTE_PATH=gdrive_work:" >> "$GITHUB_ENV"
 
       - name: Pull current and previous verified weekly bundles (no annual downloads)
         run: |
