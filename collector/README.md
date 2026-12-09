@@ -16,8 +16,23 @@ secret اتصال جدید `RCLONE_WORK_CONF` است و remote آن `gdrive_work
 `root_folder_id` پوشهٔ `market-data`. مقدار secret از فایل محلیِ محافظت‌شدهٔ
 `~/.config/rclone/tradingview-github-actions.conf` تنظیم می‌شود؛ credentials
 نباید در git ثبت شوند. `RCLONE_CONF` قدیمیِ workflowهای Faraz تغییر داده نمی‌شود.
+در collector و job سالانه، `RCLONE_CONF` اتصال پشتیبان اختیاری است. هر دو secret
+در زمان setup توسط `scripts/configure_drive_profiles.py` در دو فایل خصوصی
+زیر `RUNNER_TEMP` ذخیره می‌شوند؛ نام منطقی هر دو `gdrive_work:` و شناسهٔ ریشه
+دقیقاً همان پوشهٔ `market-data` است، مستقل از نام/ریشهٔ remote در secret قدیمی.
+پس از تمام‌شدن retryهای rate limit، فقط یک بار از work به fallback می‌رویم و
+تا پایان همان اجرا روی fallback می‌مانیم. اجرای بعد دوباره از work شروع می‌کند.
+قبل از ادامه، دسترسی حساب پشتیبان به ریشه بررسی می‌شود؛ خطای دسترسی به معنی
+دادهٔ مفقود نیست. خطاهای permission/auth، کمبود فضای Drive، سهمیهٔ دانلود یک
+فایل، checksum و تعارض نسخه باعث تعویض حساب نمی‌شوند. اگر هر دو محدود شوند،
+انتشار متوقف و raw در artifact محفوظ می‌شود؛ هیچ تضمین حذف همهٔ محدودیت‌ها نیست.
+پروفایل فعال در لاگ، receipt انتقال و artifact غیرمحرمانهٔ `active-profile.json`
+ثبت می‌شود. credentials هرگز جزو artifact نیستند. MD5/SHA-256، immutable بودن
+raw، قفل هم‌زمانی و کنترل نسخهٔ هفته هنگام تعویض حساب تغییری نمی‌کنند.
 OAuth در حالت Testing برای انتشار دائمی مناسب نیست؛ وضعیت انتشار باید اصلاح
 و سپس احراز هویت تازه انجام شود تا refresh token آزمایشی هفت‌روزه استفاده نشود.
+برای اپ تک‌کاربره، ساخت پروژهٔ جدید در Personal mode گزینهٔ دیگری است؛ پروژهٔ
+External موجود قابل تبدیل به Personal نیست. Personal هم مستلزم ورود تازه است.
 
 ## ذخیرهٔ هفتگی جدید
 

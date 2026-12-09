@@ -17,6 +17,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from scripts.configure_drive_profiles import ROOT_FOLDER_ID, REMOTE
 from collector.pipeline.config import load_jobs, normalize_timeframe, resolve_symbol_exchange, is_range_timeframe
 from collector.pipeline.normalize import normalize_frame
 from collector.pipeline.raw_archive import verify_archive
@@ -30,16 +31,87 @@ RATE_FLAGS = ['--tpslimit', '2', '--tpslimit-burst', '1', '--transfers', '1', '-
               '--low-level-retries', '10', '--timeout', '120s', '--contimeout', '30s']
 
 
+def drive_profiles():
+    path=os.getenv('RCLONE_PROFILE_MANIFEST')
+    if not path:
+        return None
+    manifest=json.loads(Path(path).read_text())
+    if (manifest.get('version')!=1 or manifest.get('remote')!=REMOTE or
+            manifest.get('root_folder_id')!=ROOT_FOLDER_ID or
+            [p['label'] for p in manifest['profiles']] not in (['work'],['work','fallback'])):
+        raise ValueError('Invalid Drive failover profile contract')
+    import configparser
+    for item in manifest['profiles']:
+        parser=configparser.ConfigParser(interpolation=None)
+        try:
+            parser.read(item['config'])
+        except configparser.Error:
+            raise ValueError('Malformed Drive profile; credential contents suppressed') from None
+        if (parser.sections()!=[REMOTE] or parser[REMOTE].get('type')!='drive' or
+                parser[REMOTE].get('root_folder_id')!=ROOT_FOLDER_ID):
+            raise ValueError('Drive profiles must point to the same canonical folder')
+    manifest['state']=json.loads(Path(manifest['state_path']).read_text())
+    if manifest['state']['active'] not in {p['label'] for p in manifest['profiles']}:
+        raise ValueError('Invalid active Drive profile')
+    return manifest
+
+
+def active_drive_profile():
+    manifest=drive_profiles()
+    return manifest['state']['active'] if manifest else None
+
+
+def rate_limited(output):
+    text=output.lower()
+    # Storage-full and file-specific download quotas are not account failover.
+    if any(word in text for word in ('storagequotaexceeded','downloadquotaexceeded','insufficientpermissions','invalid_grant')):
+        return False
+    return any(word in text for word in ('ratelimitexceeded','rate_limit_exceeded',
+        'quota exceeded for quota metric','rate limit exceeded','error 429','429 too many requests'))
+
+
 def rclone(*arguments, missing_ok=False):
-    logger.info('Drive operation=%s target=%s rate=2/sec', arguments[0], arguments[1])
-    result = subprocess.run(['rclone', *map(str, arguments), *RATE_FLAGS], capture_output=True, text=True)
+    arguments=list(map(str,arguments))
+    manifest=drive_profiles()
+    profiles=manifest['profiles'] if manifest else [{'label':'default'}]
+    selected=next((i for i,p in enumerate(profiles) if manifest and p['label']==manifest['state']['active']),0)
+    if manifest:
+        remotes=[a for a in arguments if re.match(r'^[A-Za-z0-9_.-]+:',a)]
+        if not remotes or any(not a.startswith(REMOTE+':') for a in remotes):
+            raise ValueError('Failover only supports the canonical gdrive_work remote')
+        if '--config' in arguments or '--drive-root-folder-id' in arguments:
+            raise ValueError('Cannot override the failover folder/profile contract')
+    def invoke(args,profile):
+        options=(['--config',profile['config'],'--drive-root-folder-id',ROOT_FOLDER_ID] if manifest else [])
+        logger.info('Drive operation=%s target=%s profile=%s rate=2/sec',args[0],args[1],profile['label'])
+        return subprocess.run(['rclone',*args,*RATE_FLAGS,*options],capture_output=True,text=True)
+    def verify_fallback(profile):
+        # A missing destination object is meaningful only if this account can
+        # actually list the canonical root; an inaccessible root is NOT empty.
+        result=invoke(['lsf',REMOTE+':','--files-only','--max-depth','1'],profile)
+        if result.returncode:
+            raise RuntimeError(f'Drive fallback root-access check failed: {(result.stdout+result.stderr)[-1800:]}')
+        atomic_json(manifest['state_path'],{**manifest['state'],'access_verified':True})
+    if manifest and selected and not manifest['state'].get('access_verified'):
+        verify_fallback(profiles[selected])
+    result=invoke(arguments,profiles[selected])
+    if result.returncode and rate_limited(result.stdout+result.stderr) and selected+1<len(profiles):
+        previous=profiles[selected]['label']
+        selected+=1
+        manifest['state']={'active':profiles[selected]['label'],'reason':'rate-limit',
+                           'access_verified':False,'switched_at_utc':datetime.now(timezone.utc).isoformat()}
+        atomic_json(manifest['state_path'],manifest['state'])
+        logger.warning('Drive rate-limit retries exhausted: switching profile=%s -> %s for the rest of this run; same folder',
+                       previous,profiles[selected]['label'])
+        verify_fallback(profiles[selected])
+        result=invoke(arguments,profiles[selected])
     if result.returncode:
         output = result.stdout + result.stderr
         # A quota/auth failure is never interpreted as an absent dataset.
-        quota = any(word in output.lower() for word in ('quota', 'ratelimit', '403', '401', 'permission'))
+        quota = rate_limited(output) or any(word in output.lower() for word in ('quota', 'ratelimit', '403', '401', 'permission'))
         if missing_ok and result.returncode in (3, 4) and not quota and 'not found' in output.lower():
             return None
-        raise RuntimeError(f'Drive {arguments[0]} failed rc={result.returncode}: {output[-1800:]}')
+        raise RuntimeError(f'Drive {arguments[0]} failed profile={profiles[selected]["label"]} rc={result.returncode}: {output[-1800:]}')
     return result.stdout
 
 
@@ -75,7 +147,11 @@ def upload(local, remote, *, immutable=False, expected_md5=None):
     after = remote_metadata(remote)
     if after['Size'] != Path(local).stat().st_size or after['Hashes']['md5'] != md5(local):
         raise ValueError('Drive upload verification failed')
-    return {'remote': remote, 'sha256': sha256(local), 'md5': after['Hashes']['md5'], 'bytes': after['Size']}
+    receipt={'remote': remote, 'sha256': sha256(local), 'md5': after['Hashes']['md5'], 'bytes': after['Size']}
+    profile=active_drive_profile()
+    if profile:
+        receipt['drive_profile']=profile
+    return receipt
 
 
 def market_folders(config):

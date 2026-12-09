@@ -1,0 +1,9 @@
+{
+  "rate_limit_was_simulated": true,
+  "primary_upload_real": true,
+  "fallback_verified": false,
+  "fallback_failure": "Actual 403 RATE_LIMIT_EXCEEDED for shared project 202264815644 during canonical-root probe",
+  "temporary_file_removed": true,
+  "cleanup_profile": "work",
+  "primary_data_modified": false
+}

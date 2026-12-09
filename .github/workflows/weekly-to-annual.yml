@@ -18,7 +18,6 @@ jobs:
     env:
       TZ: UTC
       PYTHONUNBUFFERED: '1'
-      RCLONE_CONF: ${{ secrets.RCLONE_WORK_CONF }}
       REMOTE: 'gdrive_work:'
     steps:
       - uses: actions/checkout@v4
@@ -32,11 +31,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y rclone
       - name: Configure Drive and pin UTC cutoff
+        env:
+          RCLONE_WORK_CONF: ${{ secrets.RCLONE_WORK_CONF }}
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
-          test -n "$RCLONE_CONF"
-          mkdir -p ~/.config/rclone
-          printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
-          chmod 600 ~/.config/rclone/rclone.conf
+          set -euo pipefail
+          python scripts/configure_drive_profiles.py \
+            --directory "$RUNNER_TEMP/tvdata-drive" --github-env "$GITHUB_ENV"
           echo "RUN_DATE=$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
       - name: Download closed weekly bundles and assemble by verified parent lineage
         run: |
@@ -51,6 +52,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: annual-compaction-${{ github.run_id }}-${{ github.run_attempt }}
-          path: annual-output
+          path: |
+            annual-output
+            ${{ runner.temp }}/tvdata-drive/active-profile.json
           retention-days: 30
           compression-level: 0

@@ -156,19 +156,12 @@ jobs:
 
       - name: Configure rclone (OAuth)
         env:
-          RCLONE_CONF: ${{ secrets.RCLONE_WORK_CONF }}
+          RCLONE_WORK_CONF: ${{ secrets.RCLONE_WORK_CONF }}
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
           set -euo pipefail
-          if [ -z "${RCLONE_CONF:-}" ]; then
-            echo "::error::RCLONE_WORK_CONF is required for raw backups."
-            exit 1
-          fi
-
-          mkdir -p ~/.config/rclone
-          printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
-          chmod 600 ~/.config/rclone/rclone.conf
-          echo "RCLONE_ENABLED=1" >> "$GITHUB_ENV"
-          echo "RCLONE_REMOTE_PATH=gdrive_work:" >> "$GITHUB_ENV"
+          python scripts/configure_drive_profiles.py \
+            --directory "$RUNNER_TEMP/tvdata-drive" --github-env "$GITHUB_ENV"
 
       - name: Recheck gold session after setup delays
         id: collect_session
@@ -333,6 +326,7 @@ jobs:
             raw_drive_receipt.json
             evidence_drive_receipt.json
             weekly_drive_receipt.json
+            ${{ runner.temp }}/tvdata-drive/active-profile.json
             tvdatafeed_report.md
             ${{ github.event.inputs.data_root || 'data' }}/weekly
           if-no-files-found: ignore
