@@ -137,6 +137,10 @@ class TradingViewWSFetcher:
             if method == "series_completed" and p[1] == series_id:
                 series_completed = True
                 return
+            if method == 'clear_data' and isinstance(p[1], dict) and series_id in p[1]:
+                bars_by_index.clear()
+                series_completed = False
+                return
             if method not in {"timescale_update", "du"} or not isinstance(p[1], dict):
                 return
             series = p[1].get(series_id)
@@ -261,6 +265,7 @@ class TradingViewWSFetcher:
             rows.append(
                 {
                     "bar_index": idx,
+                    "ts": float(v[0]),
                     "timestamp": pd.to_datetime(float(v[0]), unit="s", utc=True),
                     "open": float(v[1]),
                     "high": float(v[2]),

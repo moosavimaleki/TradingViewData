@@ -116,4 +116,7 @@ def normalize_frame(
     for col in REQUIRED_NUMERIC:
         out[col] = out[col].astype("float64")
     out[PROVENANCE_COLUMN] = out[PROVENANCE_COLUMN].astype("int8")
-    return out[["ts", *REQUIRED_NUMERIC, PROVENANCE_COLUMN]]
+    columns = ["ts", *REQUIRED_NUMERIC, PROVENANCE_COLUMN]
+    if is_range and "range_segment" in out:
+        columns.append("range_segment")
+    return out[columns]

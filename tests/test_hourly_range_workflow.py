@@ -96,11 +96,13 @@ def test_source_guard_is_enabled_and_evidence_precedes_price_publication():
     source = workflow()
     collect = source.split('      - name: Run simple tvdatafeed collector\n', 1)[1].split('\n      - ', 1)[0]
     assert '--range-source-policy protect --range-fallback missing-only' in collect
-    guard = source.index('      - name: Preserve primary-write decisions and separate M1 fallback blocks')
-    publish = source.index('      - name: Push updated tvdatafeed files to Drive (optional)')
+    guard = source.index('      - name: Preserve primary-write decisions and all range evidence in one immutable bundle')
+    publish = source.index('      - name: Publish verified weekly parquet bundle only after raw and evidence backup')
     assert guard < publish
     publish_block = source[publish:].split('\n      - ', 1)[0]
     assert "steps.push_raw.outcome == 'success'" in publish_block
-    assert "RANGE_GUARD_UPLOADED: ${{ steps.push_range_guard.outcome == 'success' }}" in publish_block
-    assert '--files-from-raw primary_upload_files.txt' in publish_block
+    assert "steps.push_range_guard.outcome == 'success'" in publish_block
+    assert 'weekly_pipeline.py' in publish_block and 'push' in publish_block
+    assert '--partition weekly' in collect
+    assert 'pull_year_parquets.py' not in source
     assert source.count('cancel-in-progress: false') == 1

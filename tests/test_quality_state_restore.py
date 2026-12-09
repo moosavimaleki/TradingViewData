@@ -1,44 +1,35 @@
-import os
+from argparse import Namespace
 from pathlib import Path
 import shutil
 import subprocess
 
 import pytest
 import yaml
-
-
-def restore_script(tmp_path):
-    workflow = yaml.safe_load(Path('.github/workflows/tvdatafeed-collect.yml').read_text())
-    step = next(s for s in workflow['jobs']['run']['steps'] if s.get('id')=='pull_quality_state')
-    return step['run'].replace("${{ github.event.inputs.data_root || 'data' }}", str(tmp_path/'data'))
+from collector.pipeline.weekly import pack_bundle
+from scripts import weekly_pipeline as pipeline
 
 
 @pytest.mark.skipif(not shutil.which('rclone'), reason='rclone unavailable')
 @pytest.mark.parametrize('existing', [False, True])
-def test_optional_state_restore_with_local_rclone(tmp_path, existing):
+def test_optional_state_restore_is_in_verified_week_bundle(tmp_path, existing, monkeypatch):
+    monkeypatch.setattr(pipeline,'RATE_FLAGS',[])
     remote = tmp_path / 'drive'
     if existing:
-        state = remote/'range_quality_state'/'BROKER'/'latest.parquet'
+        source=tmp_path/'source'
+        state = source/'range_quality_state'/'BROKER'/'latest.parquet'
         state.parent.mkdir(parents=True)
         state.write_bytes(b'previous state')
-    result = subprocess.run(['bash','-c',restore_script(tmp_path)], env={**os.environ,
-        'RCLONE_REMOTE_PATH':str(remote),'RCLONE_CONFIG':'/dev/null'},capture_output=True,text=True)
-    assert result.returncode == 0, result.stderr
+        pack_bundle(source,[state],remote/'weekly-v1/2026-49.zip',kind='weekly:2026-49')
+    pipeline.pull(Namespace(date='2026-12-09',data_root=tmp_path/'data',remote=str(remote),receipt=tmp_path/'pull.json',allow_empty_bootstrap=True))
     target = tmp_path/'data'/'range_quality_state'/'BROKER'/'latest.parquet'
     if existing:
         assert target.read_bytes() == b'previous state'
     else:
-        assert 'fresh observation history' in result.stdout
-        assert 'ERROR' not in result.stdout + result.stderr
+        assert not target.exists()
 
 
-def test_restore_does_not_hide_network_or_permission_error(tmp_path):
-    binary = tmp_path/'bin'/'rclone'
-    binary.parent.mkdir()
-    binary.write_text('#!/bin/sh\necho "permission denied" >&2\nexit 5\n')
-    binary.chmod(0o755)
-    result = subprocess.run(['bash','-c',restore_script(tmp_path)], env={**os.environ,
-        'PATH':str(binary.parent)+os.pathsep+os.environ['PATH'], 'RCLONE_REMOTE_PATH':'drive:test'},
-        capture_output=True,text=True)
-    assert result.returncode == 5
-    assert 'permission denied' in result.stderr
+def test_restore_never_treats_permission_or_quota_as_empty_dataset(monkeypatch):
+    for code,text in [(3,'403 quota exceeded'),(5,'permission denied'),(4,'401 unauthorized')]:
+        monkeypatch.setattr(pipeline.subprocess,'run',lambda *a, **k: subprocess.CompletedProcess(a,code,'',text))
+        with pytest.raises(RuntimeError):
+            pipeline.remote_metadata('drive:test',missing_ok=True)

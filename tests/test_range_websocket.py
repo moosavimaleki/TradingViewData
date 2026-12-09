@@ -102,6 +102,15 @@ def test_missing_series_indexes_are_not_silently_accepted(monkeypatch):
         ])
 
 
+def test_original_fractional_server_seconds_are_available_without_datetime_roundtrip(monkeypatch):
+    stamp=1795168473.001
+    frame=run_snapshot(monkeypatch,rows=[
+        {'i':0,'v':[stamp,1,2,0,1.5,10]}, {'i':1,'v':[stamp,2,3,1,2.5,20]}])
+    assert frame.ts.tolist()==[stamp,stamp]
+    from collector.pipeline.normalize import normalize_frame
+    assert normalize_frame(frame,drop_latest_candle=False,is_range=True).ts.tolist()==[stamp,stamp]
+
+
 def test_projections_cannot_overwrite_regular_bars_or_same_second_order(monkeypatch):
     frame = run_snapshot(monkeypatch, delta={
         "ns": {"indexes": [0, 1], "d": json.dumps({"data": {"bars": [

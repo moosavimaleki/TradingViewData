@@ -130,7 +130,7 @@ def test_successful_time_outputs_publish_independently_of_range_evidence_failure
 
 
 @pytest.mark.skipif(shutil.which('rclone') is None, reason='rclone not installed')
-def test_actual_workflow_publishes_successful_time_bar_when_range_guard_upload_fails(tmp_path):
+def test_weekly_workflow_requires_both_recovery_bundles_before_publication(tmp_path):
     root = Path(__file__).resolve().parents[1]
     data = tmp_path/'data'
     remote = tmp_path/'drive'
@@ -142,16 +142,11 @@ def test_actual_workflow_publishes_successful_time_bar_when_range_guard_upload_f
     summary = {'ok':[{'file':str(time), 'timeframe':'1m'}, {'file':str(ran), 'timeframe':'100R'}]}
     (tmp_path/'tvdatafeed_summary.json').write_text(json.dumps(summary))
     source = (root/'.github/workflows/tvdatafeed-collect.yml').read_text()
-    block = source.split('      - name: Push updated tvdatafeed files to Drive (optional)\n', 1)[1]
+    block = source.split('      - name: Publish verified weekly parquet bundle only after raw and evidence backup\n', 1)[1]
     block = re.split(r'^      - ', block, maxsplit=1, flags=re.M)[0]
-    shell = block.split('        run: |\n',1)[1]
-    shell = '\n'.join(line[10:] if line.startswith('          ') else line for line in shell.splitlines())
-    shell = shell.replace("${{ github.event.inputs.data_root || 'data' }}",str(data))
-    shell = shell.replace('python scripts/primary_upload_files.py',
-                          f'"{sys.executable}" "{root}/scripts/primary_upload_files.py"')
-    env = {**os.environ, 'RCLONE_CONFIG':'/dev/null', 'RCLONE_ENABLED':'1',
-           'RCLONE_REMOTE_PATH':str(remote), 'RANGE_GUARD_UPLOADED':'false'}
-    result = subprocess.run(['bash','-euo','pipefail','-c',shell],cwd=tmp_path,env=env,capture_output=True,text=True)
-    assert result.returncode == 0, result.stderr
-    assert (remote/'data'/time.relative_to(data)).read_bytes() == time.read_bytes()
-    assert not (remote/'data'/ran.relative_to(data)).exists()
+    assert "steps.push_raw.outcome == 'success'" in block
+    assert "steps.push_range_guard.outcome == 'success'" in block
+    from argparse import Namespace
+    from scripts.weekly_pipeline import push
+    with pytest.raises(FileNotFoundError):
+        push(Namespace(raw_receipt=tmp_path/'missing-raw.json',evidence_receipt=tmp_path/'missing-evidence.json'))

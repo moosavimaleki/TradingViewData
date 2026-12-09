@@ -22,6 +22,7 @@ from collector.pipeline.fetchers import INTERVAL_MAP, TvDatafeedFetcher, compute
 from collector.pipeline.normalize import normalize_frame
 from collector.pipeline.raw_archive import RawArchive, RawArchiveError
 from collector.pipeline.range_guard import guarded_save
+from collector.pipeline.weekly import open_week, save_week, week_key
 from collector.pipeline.storage import (
     RangeBoundaryError,
     load_existing_parquet,
@@ -173,6 +174,8 @@ def _parse_args() -> argparse.Namespace:
     )
     p.add_argument("--config", default="config/collect_jobs.json")
     p.add_argument("--data-root", default="data")
+    p.add_argument("--partition", choices=("yearly", "weekly"), default="yearly",
+                   help="Workflow uses weekly raw-only range storage; yearly is legacy compatibility")
     p.add_argument("--raw-root", default="", help="Raw archive root (default: DATA_ROOT/raw)")
     p.add_argument("--overlap-bars", type=int, default=30)
     p.add_argument("--initial-bars", type=int, default=5000)
@@ -198,6 +201,8 @@ def _parse_args() -> argparse.Namespace:
 def _run_collection(args, raw_archive: RawArchive) -> None:
     config_path = Path(args.config).resolve()
     data_root = Path(args.data_root).resolve()
+    weekly = getattr(args, 'partition', 'yearly') == 'weekly'
+    run_week = week_key(os.getenv('RUN_DATE_UTC') or datetime.now(timezone.utc))
     run_year_raw = str(os.getenv("RUN_YEAR", "")).strip()
     if run_year_raw:
         try:
@@ -243,7 +248,11 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                 symbol=symbol,
                 run_year=run_year,
             )
-            old_df = load_existing_parquet(out_file, is_range=is_range)
+            week_meta = None
+            if weekly:
+                out_file, old_df, week_meta = open_week(data_root/'weekly'/exchange/tf/symbol, run_week, is_range=is_range)
+            else:
+                old_df = load_existing_parquet(out_file, is_range=is_range)
 
             logger.info(
                 "collect symbol=%s:%s tf=%s run_year=%s rows_before=%s mode=%s",
@@ -284,6 +293,10 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                 )
                 raw = tv_fetcher.fetch_latest(symbol=symbol, exchange=exchange, timeframe=tf, n_bars=n_bars)
                 new_df = normalize_frame(raw, drop_latest_candle=True)
+                if weekly and week_meta['parent'] and not old_df.empty:
+                    # The verified parent offset cannot move backwards when a
+                    # time request returns more history than the carried tail.
+                    new_df = new_df.loc[new_df.ts >= old_df.ts.iloc[0]].reset_index(drop=True)
                 diag = {
                     "fetched_n_bars": int(n_bars),
                     "configured_overlap_bars": int(max(1, int(args.overlap_bars))),
@@ -330,11 +343,15 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                 folder = data_root/"range_guard"/raw_archive.run_id/exchange/tf/symbol
                 merge_stats = guarded_save(out_file, old_df, snapshots[-1], minute, folder=folder, meta=meta,
                     context_bars=getattr(args, "range_context_bars", 8),
-                    fallback=getattr(args, "range_fallback", "missing-only"), reference_error=reference_error)
+                    fallback=getattr(args, "range_fallback", "missing-only"), reference_error=reference_error,
+                    segments=weekly, save_frame=(lambda p, f: save_week(p, f, week_meta)) if weekly else None)
                 diag["source_guard"] = merge_stats["source_guard"]
                 if not merge_stats["primary_modified"]:
+                    if weekly:
+                        save_week(out_file, old_df, week_meta)
                     summary["skipped"].append({"symbol": f"{symbol}:{exchange}", "timeframe": tf,
                         "reason": "Source guard preserved the primary archive", "details": diag,
+                        "newer_source_available": new_last_ts is not None and (old_last_ts is None or new_last_ts > old_last_ts),
                         "file": str(out_file)})
                     continue
             else:
@@ -343,6 +360,7 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                     range_overlap_bars=max(1, int(args.range_overlap_bars)),
                     snapshot_first_ts=diag.get("snapshot_first_ts") if is_range else None,
                     snapshot_last_ts=diag.get("snapshot_last_ts") if is_range else None,
+                    save_frame=(lambda p, f: save_week(p, f, week_meta)) if weekly else None,
                 )
             logger.info(
                 "saved symbol=%s:%s tf=%s merge_mode=%s before=%s fetched=%s replaced=%s deduped=%s after=%s",
@@ -408,8 +426,13 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
         "requests": raw_archive.requests,
         "events": raw_archive.sequence,
     }
+    summary['partition'] = 'weekly' if weekly else 'yearly'
+    summary['run_week'] = run_week if weekly else None
+    stalled = weekly and not summary['ok'] and any(
+        item.get('newer_source_available', False) for item in summary['skipped'])
+    summary['progress_stalled'] = stalled
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    if summary["failed"]:
+    if summary["failed"] or stalled:
         raise SystemExit(1)
 
 

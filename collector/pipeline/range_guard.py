@@ -112,6 +112,8 @@ def plan_update(current, annotated, *, context_bars=8):
         old_local, new_start = int(old_local), int(new_start)
         if not a <= new_start <= b-context_bars:
             continue
+        if 'range_segment' in current and current.range_segment.iloc[start+old_local:start+old_local+context_bars].nunique() != 1:
+            continue
         # A fingerprint collision must never authorize a destructive splice.
         if np.array_equal(old_values[old_local:old_local+context_bars],
                           new_values[new_start:new_start+context_bars]):
@@ -128,6 +130,8 @@ def plan_update(current, annotated, *, context_bars=8):
         if new_start and annotated.ts.iloc[new_start-1] == stamp:
             continue
         suffix = normalize_frame(annotated.iloc[new_start:b], drop_latest_candle=False, is_range=True)
+        if 'range_segment' in current:
+            suffix['range_segment'] = current.range_segment.iloc[old_start]
         result = pd.concat([current.iloc[:old_start], suffix], ignore_index=True)
         if not result.ts.is_monotonic_increasing:
             raise ValueError('Range guard produced a nonmonotonic seam')
@@ -140,8 +144,69 @@ def plan_update(current, annotated, *, context_bars=8):
     return preserve('No unique complete exact UTC/OHLCV context joins the latest clean block')
 
 
+def plan_raw_segments(current, annotated, *, context_bars=8):
+    """Retain clean islands as explicit segments, never invent a seam across a gap.
+
+    Disjoint later observations can be archived without claiming continuity.
+    Overlapping observations still need the exact sequence splice. Rejected
+    islands stay in immutable evidence, not mixed into a different history.
+    """
+    current = normalize_frame(current, drop_latest_candle=False, is_range=True)
+    if len(current) and ('range_segment' not in current or current.range_segment.isna().any()):
+        raise ValueError('Raw-only recovery refuses unlabelled legacy range history')
+    result = current
+    decisions = []
+    for a, b in blocks(annotated.source_class.isin(FINE_LABELS), minimum=1):
+        if a and annotated.ts.iloc[a] == annotated.ts.iloc[a-1]:
+            stamp = annotated.ts.iloc[a]
+            while a < b and annotated.ts.iloc[a] == stamp:
+                a += 1
+        if b < len(annotated) and annotated.ts.iloc[b-1] == annotated.ts.iloc[b]:
+            stamp = annotated.ts.iloc[b-1]
+            while b > a and annotated.ts.iloc[b-1] == stamp:
+                b -= 1
+        if b-a < context_bars:
+            continue
+        if len(result) and annotated.ts.iloc[b-1] < result.ts.iloc[-1]:
+            # This island cannot replace a suffix without truncating later
+            # known observations. Avoid repeatedly copying the whole archive.
+            decisions.append({'decision': 'preserve_primary', 'source_rows': [a,b-1],
+                              'reason': 'Clean island ends before existing archive tail'})
+            continue
+        part = annotated.iloc[a:b].copy().reset_index(drop=True)
+        identity = ':'.join([str(part.run_id.iloc[0]), str(part.request_id.iloc[0]), str(a)])
+        part['range_segment'] = hashlib.sha256(identity.encode()).hexdigest()[:24]
+        if result.empty or part.ts.iloc[0] > result.ts.iloc[-1]:
+            block = normalize_frame(part, drop_latest_candle=False, is_range=True)
+            result = pd.concat([result, block], ignore_index=True) if len(result) else block
+            decisions.append({'decision': 'new_discontinuous_segment' if len(current) or decisions else 'initialize_raw_segment',
+                              'source_rows': [a, b-1], 'accepted_rows': len(block), 'replaced_rows': 0})
+            continue
+        planned, decision = plan_update(result, part, context_bars=context_bars)
+        decisions.append({**decision, 'source_rows': [a, b-1]})
+        if planned is not None:
+            result = planned
+        elif part.ts.iloc[-1] > result.ts.iloc[-1]:
+            # No reliable seam exists. Preserve newer observations as a NEW
+            # disconnected segment instead of freezing the archive forever.
+            # The entire timestamp group at the old tail remains untouched.
+            later = part.loc[part.ts > result.ts.iloc[-1]]
+            if len(later) >= context_bars:
+                result = pd.concat([result, normalize_frame(later, drop_latest_candle=False, is_range=True)], ignore_index=True)
+                decisions.append({'decision': 'unjoined_newer_segment', 'accepted_rows': len(later),
+                                  'replaced_rows': 0, 'reason': 'Exact join unavailable; continuity explicitly broken'})
+    details = {'decision': 'raw_segments_updated' if not result.equals(current) else 'preserve_primary',
+               'join_policy': 'raw-segments-exact-context-v1', 'anchor_rows': context_bars,
+               'segments': decisions, 'accepted_rows': sum(d.get('accepted_rows', 0) for d in decisions),
+               'replaced_rows': sum(d.get('replaced_rows', 0) for d in decisions),
+               'cleaning': {'m1_excluded_rows': int(annotated.source_class.eq('m1_replay_match').sum()),
+                            'unknown_excluded_rows': int(annotated.source_class.eq('unknown').sum())},
+               'reason': None if not result.equals(current) else 'No safe new clean segment or exact-context update'}
+    return (result if not result.equals(current) else None), details
+
+
 def guarded_save(path, current, raw, minute, *, folder, meta, context_bars=8,
-                 fallback='missing-only', reference_error=None):
+                 fallback='missing-only', reference_error=None, segments=False, save_frame=None):
     """Write evidence before a protected primary update; fallback never overwrites it."""
     if fallback not in ('missing-only', 'none'):
         raise ValueError('Unsupported range fallback policy')
@@ -150,7 +215,8 @@ def guarded_save(path, current, raw, minute, *, folder, meta, context_bars=8,
     annotated, evidence = classify_snapshot(raw, minute, run_id=meta['run_id'],
         request_id=meta.get('request_id', 'collector'), captured_at_UTC=meta['captured_at_UTC'])
     current = normalize_frame(current, drop_latest_candle=False, is_range=True)
-    planned, decision = plan_update(current, annotated, context_bars=context_bars)
+    planner = plan_raw_segments if segments else plan_update
+    planned, decision = planner(current, annotated, context_bars=context_bars)
     logger.info('range merge policy=%s market=%s:%s tf=%s decision=%s reason=%s replaced=%s accepted=%s old_start=%s new_start=%s context=%s cleaning=%s',
         decision['join_policy'], meta['broker'], meta['symbol'], meta['timeframe'], decision['decision'],
         decision.get('reason'), decision.get('replaced_rows', 0), decision.get('accepted_rows', 0),
@@ -184,7 +250,7 @@ def guarded_save(path, current, raw, minute, *, folder, meta, context_bars=8,
     report_path = folder/'report.json'
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False, default=str))
     if changed:
-        _write_parquet_atomic(path, planned)
+        (save_frame or _write_parquet_atomic)(path, planned)
     else:
         planned = current
     report.update(primary_modified=changed, after_sha256=digest(path), rows_after=len(planned))

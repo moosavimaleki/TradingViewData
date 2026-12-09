@@ -1,0 +1,55 @@
+name: Compact Closed Weeks To Annual Parquet
+
+on:
+  schedule:
+    - cron: '30 4 * * 0'
+  workflow_dispatch:
+
+concurrency:
+  group: tvdatafeed-collector
+  cancel-in-progress: false
+
+jobs:
+  compact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    env:
+      TZ: UTC
+      PYTHONUNBUFFERED: '1'
+      RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+      REMOTE: ${{ vars.GDRIVE_REMOTE_PATH || 'gdrive:market-data' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y rclone
+      - name: Configure Drive and pin UTC cutoff
+        run: |
+          test -n "$RCLONE_CONF"
+          mkdir -p ~/.config/rclone
+          printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          echo "RUN_DATE=$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
+      - name: Download closed weekly bundles and assemble by verified parent lineage
+        run: |
+          python scripts/annual_weekly.py --remote "$REMOTE" --date "$RUN_DATE" \
+            --run-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" compact
+      - name: Preserve legacy range backups before publishing verified calendar years
+        run: |
+          python scripts/annual_weekly.py --remote "$REMOTE" --date "$RUN_DATE" \
+            --run-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" publish --confirm-raw-only
+      - name: Preserve compaction evidence and recovery outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: annual-compaction-${{ github.run_id }}-${{ github.run_attempt }}
+          path: annual-output
+          retention-days: 30
+          compression-level: 0

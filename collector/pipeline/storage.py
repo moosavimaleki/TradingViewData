@@ -121,6 +121,7 @@ def merge_and_save_parquet(
     range_overlap_bars: int = 300,
     snapshot_first_ts: float | None = None,
     snapshot_last_ts: float | None = None,
+    save_frame=None,
 ) -> dict:
     rows_before = int(len(old_df))
     replaced_rows = 0
@@ -156,7 +157,7 @@ def merge_and_save_parquet(
         merged = normalize_frame(combined, drop_latest_candle=False)
         deduped = int(len(combined) - len(merged))
 
-    _write_parquet_atomic(path, merged)
+    (save_frame or _write_parquet_atomic)(path, merged)
 
     rows_after = int(len(merged))
     after_last_row = _row_to_dict(merged.iloc[-1]) if not merged.empty else None

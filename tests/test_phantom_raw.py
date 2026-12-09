@@ -131,5 +131,7 @@ def test_workflow_backs_up_both_modes_after_phantom_failure():
     seal = next(s for s in steps if s.get('id')=='seal_raw')
     assert 'always()' in seal['if'] and 'collect_phantom.outcome' not in seal['if']
     upload = next(s for s in steps if s.get('id')=='push_raw')
-    assert '"$RAW_ROOT"' in upload['run'] and '**/data.parquet' in upload['run']
-    assert '--immutable' in upload['run'] and 'rclone check' in upload['run']
+    assert 'weekly_pipeline.py' in upload['run'] and '--kind raw' in upload['run']
+    transport = Path('scripts/weekly_pipeline.py').read_text()
+    assert 'immutable=True' in transport
+    assert "after['Hashes']['md5'] != md5(local)" in transport

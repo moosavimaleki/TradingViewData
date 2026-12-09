@@ -65,6 +65,14 @@ def _groups(frame):
     return groups
 
 
+def _group_bounds(times):
+    ids = np.floor(np.asarray(times)/60).astype('int64')
+    if not len(ids):
+        return {}
+    cuts = np.r_[0, np.flatnonzero(ids[1:] != ids[:-1])+1, len(ids)]
+    return {int(ids[a]): (int(a), int(b)) for a,b in zip(cuts,cuts[1:])}
+
+
 def _unique_contexts(frame, width):
     result = defaultdict(list)
     values = np.round(frame[["ts", *OHLC]].to_numpy(float), 12)
@@ -143,18 +151,24 @@ def classify_snapshot(raw_range, raw_m1, *, run_id, request_id, captured_at_UTC,
                 replayed.append(replay_m1(part, width))
                 warmed.update(part.ts.iloc[policy.warmup_m1_bars:].tolist())
             generated = pd.concat(replayed, ignore_index=True)
-            generated_groups = _groups(generated)
+            generated_groups = _group_bounds(generated.ts)
             epsilon = max(width*1e-6, 1e-12)
-            for minute_id, part in _groups(frame).items():
+            source_prices = frame[OHLC].to_numpy(dtype='float64')
+            generated_prices = generated[OHLC].to_numpy(dtype='float64')
+            source_times = frame.ts.to_numpy(dtype='float64')
+            generated_times = generated.ts.to_numpy(dtype='float64')
+            price_matches, clock_matches = np.zeros(len(frame), bool), np.zeros(len(frame), bool)
+            for minute_id, (a, b) in _group_bounds(source_times).items():
                 replay = generated_groups.get(minute_id)
-                if replay is None or minute_id*60 not in warmed or len(replay) != len(part):
+                if replay is None or minute_id*60 not in warmed or replay[1]-replay[0] != b-a:
                     continue
-                same = np.allclose(part[OHLC].to_numpy(dtype="float64"),
-                                   replay[OHLC].to_numpy(dtype="float64"), rtol=0, atol=epsilon)
-                frame.loc[part.index, "m1_price_sequence_match"] = same
+                c, d = replay
+                same = np.allclose(source_prices[a:b], generated_prices[c:d], rtol=0, atol=epsilon)
+                price_matches[a:b] = same
                 if same:
-                    frame.loc[part.index, "m1_timestamp_sequence_match"] = np.allclose(
-                        part.ts.to_numpy(dtype="float64"), replay.ts.to_numpy(dtype="float64"), rtol=0, atol=1e-5)
+                    clock_matches[a:b] = np.allclose(source_times[a:b], generated_times[c:d], rtol=0, atol=1e-5)
+            frame['m1_price_sequence_match'] = price_matches
+            frame['m1_timestamp_sequence_match'] = clock_matches
             mts, ml, mh = (minute[col].to_numpy(dtype="float64") for col in ("ts", "low", "high"))
             # Use a bar's start through the next range bar's start; never force
             # its entire OHLC into just the minute of its own timestamp.
