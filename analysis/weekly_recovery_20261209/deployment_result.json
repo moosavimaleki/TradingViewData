@@ -1,0 +1,18 @@
+{
+  "main_commit": "02e925ad240268ee61d44047060efb64b53d95a6",
+  "annual_candidates_published": 47,
+  "remaining_legacy_names_retired": 19,
+  "weekly_storage_activated": true,
+  "live_gold_weekly_rows": 9182,
+  "gold_backup_original_md5_verified": true,
+  "other_46_markets_unchanged": true,
+  "weekly_readback_exact": true,
+  "weekly_receipt": {
+    "remote": "gdrive_work:/weekly-v1/2026-50.zip",
+    "sha256": "1964c940fe671f12a78cfc113b0fcad285b59b7d74cc142571c159b930ab0592",
+    "md5": "36d1562aad04bb55b19ee4265898ffb1",
+    "bytes": 5020294
+  },
+  "github_actions_test_completed": false,
+  "github_blocker": "RCLONE_WORK_CONF must be set by repository owner; no authenticated Actions API/CLI available here."
+}

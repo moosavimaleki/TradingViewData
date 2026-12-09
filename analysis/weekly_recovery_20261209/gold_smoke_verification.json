@@ -1,0 +1,29 @@
+{
+  "verified": true,
+  "market": "BLACKBULL:XAUUSD",
+  "timeframe": "100R",
+  "week": "2026-50",
+  "rows_before": 8269,
+  "rows_after": 9182,
+  "replaced_rows": 1079,
+  "accepted_rows": 1992,
+  "unchanged_prefix_rows": 7190,
+  "annual_rows_before": 94448,
+  "annual_rows_after": 95361,
+  "normal_raw_events": 18,
+  "phantom_raw_events": 10,
+  "last_ts_utc": "2026-12-09T11:05:37+00:00",
+  "raw_receipt": {
+    "remote": "gdrive_work:/raw-bundles/2026-12-09/local-gold-deploy-20261209T111026Z.zip",
+    "sha256": "f537b0fb6636a7b58456b32270805e0e25707d4d0c29ab53f27baeceb845d608",
+    "md5": "150273d787f008ae22b5ba79ab444631",
+    "bytes": 594594
+  },
+  "evidence_receipt": {
+    "remote": "gdrive_work:/evidence-bundles/2026-12-09/local-gold-deploy-20261209T111026Z.zip",
+    "sha256": "cb176d7ea1a5b2c80e0417197504b1c90d2381fc57de7337d91e494ead908acd",
+    "md5": "2d8ef8a736c6e29533a3c69343aba9a2",
+    "bytes": 66026
+  },
+  "limitation": "Live smoke used the same collector on local copies. Not a GitHub Actions run."
+}
