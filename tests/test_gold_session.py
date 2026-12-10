@@ -58,14 +58,20 @@ def test_closed_market_CLI_reports_skip_not_failure(tmp_path):
 def test_workflow_only_collects_gold_half_hourly_after_market_gate():
     d=yaml.safe_load(Path('.github/workflows/tvdatafeed-collect.yml').read_text())
     trigger=d.get('on',d.get(True))
-    assert trigger['schedule']==[{'cron':'*/30 * * * *'}]
+    assert trigger['schedule']==[{'cron':'0 */6 * * *'},
+        {'cron':'0 1-5,7-11,13-17,19-23 * * *'}, {'cron':'*/30 * * * *'}]
     run=d['jobs']['run']
     assert run['needs']=='market_gate'
     assert "needs.market_gate.outputs.is_open == 'true'" in run['if']
     assert 'scripts/gold_session.py' in str(d['jobs']['market_gate'])
+    gate=d['jobs']['market_gate']['steps'][1]
+    assert "github.event.schedule == '*/30 * * * *'" in gate['env']['GOLD_ONLY']
+    assert 'else' in gate['run'] and "echo 'is_open=true'" in gate['run']
     assert 'secrets.RCLONE_WORK_CONF' in str(run)
     steps=run['steps']
     check=next(i for i,s in enumerate(steps) if s.get('id')=='collect_session')
+    assert 'if [ "$GOLD_ONLY" = "true" ]' in steps[check]['run']
+    assert "echo 'is_open=true'" in steps[check]['run']
     for name in ['Pull current and previous verified weekly bundles (no annual downloads)',
                  'Run simple tvdatafeed collector']:
         index=next(i for i,s in enumerate(steps) if s.get('name')==name)

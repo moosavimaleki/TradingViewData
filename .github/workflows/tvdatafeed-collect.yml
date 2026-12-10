@@ -1,18 +1,20 @@
-name: Collect Gold 100R (30 Minutes)
+name: Collect Markets (Major, Minor and Gold 30m)
 
 on:
   schedule:
+    - cron: "0 */6 * * *"
+    - cron: "0 1-5,7-11,13-17,19-23 * * *"
     - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       run_mode:
         description: "Run mode: auto|major|minor"
         required: true
-        default: "minor"
+        default: "auto"
       config_path:
         description: "Path to jobs config"
         required: true
-        default: "config/collect_jobs_gold_100r.json"
+        default: "config/collect_jobs.json"
       data_root:
         description: "Output data root"
         required: true
@@ -49,7 +51,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check New York gold session before installing dependencies
         id: session
-        run: python3 scripts/gold_session.py --github-output "$GITHUB_OUTPUT"
+        env:
+          GOLD_ONLY: ${{ github.event.schedule == '*/30 * * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.config_path == 'config/collect_jobs_gold_100r.json') }}
+        run: |
+          if [ "$GOLD_ONLY" = "true" ]; then
+            python3 scripts/gold_session.py --github-output "$GITHUB_OUTPUT"
+          else
+            echo 'is_open=true' >> "$GITHUB_OUTPUT"
+          fi
 
   run:
     needs: market_gate
@@ -82,7 +91,7 @@ jobs:
       - name: Resolve run mode and effective config
         run: |
           set -euo pipefail
-          BASE_CONFIG_PATH="${{ github.event.inputs.config_path || 'config/collect_jobs_gold_100r.json' }}"
+          BASE_CONFIG_PATH="${{ github.event.inputs.config_path || 'config/collect_jobs.json' }}"
           EVENT_NAME="${{ github.event_name }}"
           EVENT_SCHEDULE="${{ github.event.schedule || '' }}"
           INPUT_MODE="${{ github.event.inputs.run_mode || 'auto' }}"
@@ -90,8 +99,12 @@ jobs:
 
           RUN_MODE="auto"
           if [ "$EVENT_NAME" = "schedule" ]; then
-            BASE_CONFIG_PATH="config/collect_jobs_gold_100r.json"
-            RUN_MODE="minor"
+            case "$EVENT_SCHEDULE" in
+              '*/30 * * * *') BASE_CONFIG_PATH="config/collect_jobs_gold_100r.json"; RUN_MODE="minor" ;;
+              '0 */6 * * *') RUN_MODE="major" ;;
+              '0 1-5,7-11,13-17,19-23 * * *') RUN_MODE="minor" ;;
+              *) echo "Unknown schedule: $EVENT_SCHEDULE" >&2; exit 1 ;;
+            esac
           fi
 
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_MODE" != "auto" ]; then
@@ -99,7 +112,18 @@ jobs:
           fi
 
           if [ "$RUN_MODE" = "auto" ]; then
-            RUN_MODE="minor"
+            if [ $((10#$HOUR_UTC % 6)) -eq 0 ]; then
+              RUN_MODE="major"
+            else
+              RUN_MODE="minor"
+            fi
+          fi
+
+          case "$RUN_MODE" in major|minor) ;; *) echo "Invalid run mode: $RUN_MODE" >&2; exit 1 ;; esac
+          if [ "$BASE_CONFIG_PATH" = "config/collect_jobs_gold_100r.json" ]; then
+            echo 'GOLD_ONLY=true' >> "$GITHUB_ENV"
+          else
+            echo 'GOLD_ONLY=false' >> "$GITHUB_ENV"
           fi
 
           if [ "$RUN_MODE" = "major" ]; then
@@ -165,7 +189,12 @@ jobs:
 
       - name: Recheck gold session after setup delays
         id: collect_session
-        run: python scripts/gold_session.py --github-output "$GITHUB_OUTPUT"
+        run: |
+          if [ "$GOLD_ONLY" = "true" ]; then
+            python scripts/gold_session.py --github-output "$GITHUB_OUTPUT"
+          else
+            echo 'is_open=true' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Pull current and previous verified weekly bundles (no annual downloads)
         if: steps.collect_session.outputs.is_open == 'true'

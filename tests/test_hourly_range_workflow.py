@@ -16,9 +16,9 @@ def workflow():
     return WORKFLOW.read_text()
 
 
-def test_half_hourly_schedule_replaces_old_full_market_schedules():
+def test_half_hourly_schedule_preserves_full_market_schedules():
     crons = re.findall(r'^    - cron: "([^"]+)"$', workflow(), re.M)
-    assert crons==['*/30 * * * *']
+    assert crons==['0 */6 * * *', '0 1-5,7-11,13-17,19-23 * * *', '*/30 * * * *']
 
 
 @pytest.mark.parametrize('event,schedule,mode,hour,expected', [
@@ -26,7 +26,9 @@ def test_half_hourly_schedule_replaces_old_full_market_schedules():
     ('schedule', '*/30 * * * *', 'auto', '07', 'minor'),
     ('schedule', '*/30 * * * *', 'major', '01', 'minor'),
     ('schedule', '*/30 * * * *', 'auto', '06', 'minor'),
-    ('workflow_dispatch', '', 'auto', '06', 'minor'),
+    ('schedule', '0 */6 * * *', 'auto', '07', 'major'),
+    ('schedule', '0 1-5,7-11,13-17,19-23 * * *', 'auto', '06', 'minor'),
+    ('workflow_dispatch', '', 'auto', '06', 'major'),
     ('workflow_dispatch', '', 'auto', '08', 'minor'),
     ('workflow_dispatch', '', 'major', '08', 'major'),
     ('workflow_dispatch', '', 'minor', '06', 'minor'),
@@ -46,7 +48,7 @@ def test_actual_mode_resolution_shell(tmp_path, event, schedule, mode, hour, exp
     shell = block.split('        run: |\n', 1)[1]
     shell = '\n'.join(line[10:] if line.startswith('          ') else line for line in shell.splitlines())
     substitutions = {
-        "github.event.inputs.config_path || 'config/collect_jobs_gold_100r.json'": str(config),
+        "github.event.inputs.config_path || 'config/collect_jobs.json'": str(config),
         'github.event_name': event, "github.event.schedule || ''": schedule,
         "github.event.inputs.run_mode || 'auto'": mode,
     }
@@ -63,7 +65,7 @@ def test_actual_mode_resolution_shell(tmp_path, event, schedule, mode, hour, exp
     saved = dict(line.split('=', 1) for line in env_path.read_text().splitlines())
     assert saved['RUN_MODE'] == expected
     effective = json.loads(Path(saved['EFFECTIVE_CONFIG_PATH']).read_text())
-    if event=='schedule':
+    if event=='schedule' and schedule=='*/30 * * * *':
         assert effective==json.loads(Path('config/collect_jobs_gold_100r.json').read_text())
     elif expected == 'minor':
         assert len(effective['jobs']) == 3
