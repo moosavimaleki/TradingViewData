@@ -171,7 +171,7 @@ def pull(args):
         if download(f'{remote}/READY.json', marker, missing_ok=True) is None:
             raise ValueError('Weekly storage is not activated: finish verified raw recovery before switching live jobs')
         ready = json.loads(marker.read_text())
-        if ready.get('version') != 1 or ready.get('range_source') != 'normal-raw-only':
+        if ready.get('version') != 1 or ready.get('range_source') != getattr(args, 'expected_source', 'normal-raw-only'):
             raise ValueError('Invalid weekly activation contract')
     current = cache/f'{key}.zip'
     current_info = download(f'{remote}/{key}.zip', current, missing_ok=True)
@@ -186,12 +186,19 @@ def pull(args):
         unpack_bundle(previous, args.data_root, kind=f'weekly:{name[:-4]}')
     if current_info:
         unpack_bundle(current, args.data_root, kind=f'weekly:{key}')
+    expected_source = getattr(args, 'expected_source', None)
+    if expected_source == 'server-phantom-paired-normal-v1':
+        for path in (args.data_root/'weekly').glob('*/*/*/*.parquet'):
+            if read_week(path)[1].get('recovery_source') != expected_source:
+                raise ValueError('Phantom pull contains a non-phantom weekly snapshot')
     # Carry every market forward, including time jobs omitted by a minor run.
     # Otherwise a missed major run could sever that market's parent lineage.
     from collector.pipeline.weekly import open_week, save_week
     for folder in (args.data_root/'weekly').glob('*/*/*'):
         path, frame, metadata = open_week(folder, key, is_range=is_range_timeframe(folder.parts[-2]))
         if not path.exists() and metadata['parent']:
+            if expected_source:
+                metadata['recovery_source'] = expected_source
             save_week(path, frame, metadata)
     report = {'status': 'ok', 'run_week': key, 'run_year': pd.Timestamp(args.date).year,
               'current_md5': current_info['Hashes']['md5'] if current_info else None,
@@ -219,6 +226,11 @@ def pack_week(data_root, key, destination):
 
 
 def push(args):
+    if getattr(args, 'expected_source', None) == 'server-phantom-paired-normal-v1':
+        for path in (args.data_root/'weekly').glob('*/*/*/*.parquet'):
+            _, info = read_week(path)
+            if info.get('recovery_source') != args.expected_source:
+                raise ValueError('Refusing to publish non-phantom history in phantom namespace')
     # Receipts are generated only after successful hash-verified immutable uploads.
     for receipt in (args.raw_receipt, args.evidence_receipt):
         value = json.loads(receipt.read_text())
@@ -317,6 +329,7 @@ def rollup(data_root, output, *, closed_before=None, existing=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--remote', default='gdrive:market-data')
+    parser.add_argument('--representation', choices=('normal','phantom'), default='normal')
     parser.add_argument('--data-root', type=Path, default=Path('data'))
     parser.add_argument('--date', default=os.getenv('RUN_DATE_UTC') or datetime.now(timezone.utc).isoformat())
     sub = parser.add_subparsers(dest='command', required=True)
@@ -337,6 +350,9 @@ def main():
     p.add_argument('--existing', type=Path)
     p.add_argument('--include-current', action='store_true')
     args = parser.parse_args()
+    if args.representation == 'phantom':
+        args.remote = args.remote.rstrip('/')+'/phantom'
+        args.expected_source = 'server-phantom-paired-normal-v1'
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     if args.command == 'pull':
         pull(args)

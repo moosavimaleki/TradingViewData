@@ -26,7 +26,7 @@ def compact(args):
     key = week_key(args.date)
     marker=args.data_root/'transport/READY.json'
     download(remote+'/READY.json',marker)
-    if json.loads(marker.read_text()).get('range_source') != 'normal-raw-only':
+    if json.loads(marker.read_text()).get('range_source') != getattr(args, 'expected_source', 'normal-raw-only'):
         raise ValueError('Annual compaction requires an activated raw-only weekly tree')
     listing = rclone('lsf', remote, '--files-only', '--max-depth', '1')
     names = sorted(name for name in listing.splitlines() if re.fullmatch(r'\d{4}-\d{2}\.zip', name)
@@ -197,6 +197,7 @@ def quarantine(args):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--remote', required=True)
+    p.add_argument('--representation', choices=('normal','phantom'), default='normal')
     p.add_argument('--data-root', type=Path, default=Path('data'))
     p.add_argument('--output', type=Path, default=Path('annual-output'))
     p.add_argument('--date', default=datetime.now(timezone.utc).isoformat())
@@ -210,6 +211,9 @@ def main():
     quarantine_parser.add_argument('--config',type=Path,required=True)
     quarantine_parser.add_argument('--year',type=int,required=True)
     args=p.parse_args()
+    if args.representation == 'phantom':
+        args.remote = args.remote.rstrip('/')+'/phantom'
+        args.expected_source = 'server-phantom-paired-normal-v1'
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     {'compact':compact,'publish':publish,'quarantine-legacy':quarantine}[args.command](args)
 

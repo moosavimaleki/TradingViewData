@@ -238,6 +238,24 @@ jobs:
             --config "$EFFECTIVE_CONFIG_PATH" --raw-root "$RAW_ROOT" \
             --summary phantom_raw_summary.json
 
+      - name: Pull independent verified phantom weeks
+        id: pull_phantom
+        if: always() && steps.collect_phantom.outcome == 'success'
+        run: |
+          python scripts/weekly_pipeline.py --remote "$RCLONE_REMOTE_PATH" --representation phantom \
+            --data-root "${{ github.event.inputs.data_root || 'data' }}/phantom-merged" --date "$RUN_DATE_UTC" \
+            pull --receipt phantom_pull.json
+
+      - name: Merge server phantom snapshots independently
+        id: merge_phantom
+        if: always() && steps.collect_phantom.outcome == 'success' && steps.pull_phantom.outcome == 'success'
+        run: |
+          set -euo pipefail
+          DATA_ROOT="${{ github.event.inputs.data_root || 'data' }}"
+          python scripts/merge_phantom.py --raw-root "$RAW_ROOT" --output "$DATA_ROOT/phantom-merged" --date "$RUN_DATE_UTC"
+          mkdir -p "$DATA_ROOT/range_quality/phantom"
+          cp "$DATA_ROOT/phantom-merged/range_quality/phantom/merge-report.json" "$DATA_ROOT/range_quality/phantom/merge-report.json"
+
       - name: Audit source resolution and export contiguous range candidates
         id: range_quality
         if: always() && steps.collect.outcome != 'skipped' && steps.collect.outcome != ''
@@ -341,6 +359,13 @@ jobs:
         run: |
           python scripts/weekly_pipeline.py --remote "$RCLONE_REMOTE_PATH" \
             --data-root "${{ github.event.inputs.data_root || 'data' }}" --date "$RUN_DATE_UTC" push
+
+      - name: Publish independent verified phantom weekly bundle
+        if: always() && steps.merge_phantom.outcome == 'success' && steps.push_raw.outcome == 'success' && steps.push_range_guard.outcome == 'success'
+        run: |
+          python scripts/weekly_pipeline.py --remote "$RCLONE_REMOTE_PATH" --representation phantom \
+            --data-root "${{ github.event.inputs.data_root || 'data' }}/phantom-merged" --date "$RUN_DATE_UTC" push \
+            --pull-receipt phantom_pull.json --receipt phantom_weekly_receipt.json
 
       - name: Upload summary artifact
         id: upload_summary
