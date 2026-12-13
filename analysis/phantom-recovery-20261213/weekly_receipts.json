@@ -1,0 +1,14 @@
+[
+  {
+    "remote": "gdrive_personal:/phantom/weekly-v1/2026-49.zip",
+    "sha256": "adaab1510b85a95fcea70ca001523cc5bf5fd6d88f7bd3fcbd4fc691a44ccb7e",
+    "md5": "5f43e4fb8caaa5785e68dd218e34d299",
+    "bytes": 961125
+  },
+  {
+    "remote": "gdrive_personal:/phantom/weekly-v1/2026-50.zip",
+    "sha256": "27aa56d96c59861d14350e54eba8cde7f6ea623ffcba60d740260f43b25cac3a",
+    "md5": "8480e117b929bff4622941ec26d7b9c5",
+    "bytes": 2543984
+  }
+]

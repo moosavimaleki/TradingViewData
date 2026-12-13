@@ -1,0 +1,552 @@
+{
+  "version": 1,
+  "closed_before": null,
+  "files": [
+    {
+      "file": "tradingview/BINANCE/1000R/BTCUSDT/2026.parquet",
+      "rows": 2224,
+      "sha256": "dfb6b70972ecf5d7e354b35f1e04352b3b43d8fe06a9197c825798db70ca5b0b",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 10:36:50+00:00",
+      "last_utc": "2026-12-13 10:54:40+00:00",
+      "segments": 217
+    },
+    {
+      "file": "tradingview/BINANCE/100R/BNBUSDT/2026.parquet",
+      "rows": 1577,
+      "sha256": "4a6b59a9a347b40077905ce5956d3a4782b972300852ccfd280d1251a7fc9eb2",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 00:08:50+00:00",
+      "last_utc": "2026-12-13 11:04:13+00:00",
+      "segments": 59
+    },
+    {
+      "file": "tradingview/BINANCE/100R/DOGEUSDT/2026.parquet",
+      "rows": 9,
+      "sha256": "b76324becc182d2f4bf91916cbe79b7e1c2ca6ba862cf38631477669d365f6a2",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 04:58:54+00:00",
+      "last_utc": "2026-12-04 14:45:38+00:00",
+      "segments": 1
+    },
+    {
+      "file": "tradingview/BINANCE/100R/SOLUSDT/2026.parquet",
+      "rows": 19,
+      "sha256": "6b873233bd5f4d257b2af70d44a17f0674755810e10ef4b74a3be2a43c1fe990",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 03:30:16+00:00",
+      "last_utc": "2026-12-04 14:37:44+00:00",
+      "segments": 1
+    },
+    {
+      "file": "tradingview/BINANCE/100R/XRPUSDT/2026.parquet",
+      "rows": 39,
+      "sha256": "e036566c4b6f018f913ece16a2259001eee4f68d9ac4c9a9314e8f813884042a",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 02:05:47+00:00",
+      "last_utc": "2026-12-11 16:45:35+00:00",
+      "segments": 2
+    },
+    {
+      "file": "tradingview/BINANCE/10R/ADAUSDT/2026.parquet",
+      "rows": 72,
+      "sha256": "4fc3453def95d592248736059d3a34f5f1e49582d7bfa7a39c4b26d1f55d68ef",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 01:17:15+00:00",
+      "last_utc": "2026-12-10 15:45:13+00:00",
+      "segments": 4
+    },
+    {
+      "file": "tradingview/BINANCE/10R/BNBUSDT/2026.parquet",
+      "rows": 3785,
+      "sha256": "5a4aa2192781014b982eb0c232cb0736b8448a251068d9c5a4fdacf026742032",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 10:22:26+00:00",
+      "last_utc": "2026-12-13 11:12:23+00:00",
+      "segments": 344
+    },
+    {
+      "file": "tradingview/BINANCE/10R/DOGEUSDT/2026.parquet",
+      "rows": 2179,
+      "sha256": "900366c90b3df00d1a73bbde5f1b3df23656a43fae5fe8d44ac75df2891454b8",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 00:04:01+00:00",
+      "last_utc": "2026-12-13 11:07:36+00:00",
+      "segments": 58
+    },
+    {
+      "file": "tradingview/BINANCE/10R/SOLUSDT/2026.parquet",
+      "rows": 3660,
+      "sha256": "4bbe08e0fc850ade3952960a1c6f9f95199976ac97744c739d3c57b7da579388",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 00:03:57+00:00",
+      "last_utc": "2026-12-13 10:50:19+00:00",
+      "segments": 134
+    },
+    {
+      "file": "tradingview/BINANCE/10R/XRPUSDT/2026.parquet",
+      "rows": 4777,
+      "sha256": "fd9eedd134087aa02e76a51b11540ec289902cfe2c789dd3ee29b532a000dd3f",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 00:02:26+00:00",
+      "last_utc": "2026-12-13 11:03:57+00:00",
+      "segments": 167
+    },
+    {
+      "file": "tradingview/BLACKBULL/1000R/NAS100/2026.parquet",
+      "rows": 7695,
+      "sha256": "bf5385955e058a996337465aeae9085d831f5dc582d1da44543d0660b615a393",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-03 23:26:53+00:00",
+      "last_utc": "2026-12-11 21:48:00+00:00",
+      "segments": 386
+    },
+    {
+      "file": "tradingview/BLACKBULL/1000R/US30/2026.parquet",
+      "rows": 7057,
+      "sha256": "f417ff8cbe7663e43f5b3d8ee9f4e5d6f395540d256ac2777b189e324eb1e0cc",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-03 23:37:21+00:00",
+      "last_utc": "2026-12-11 21:44:54+00:00",
+      "segments": 343
+    },
+    {
+      "file": "tradingview/BLACKBULL/1000R/US500/2026.parquet",
+      "rows": 409,
+      "sha256": "c67b8c29a4edc6746edb55a1437cbfe8cf81bb30a0858902802a6ecfd58e5c3a",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 02:26:55+00:00",
+      "last_utc": "2026-12-11 20:59:58+00:00",
+      "segments": 13
+    },
+    {
+      "file": "tradingview/BLACKBULL/1000R/XAUUSD/2026.parquet",
+      "rows": 262,
+      "sha256": "8b4b1c7765833b705e4281a7d92631bbfccceb583c75bd345873931a2fc93f99",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 01:27:01+00:00",
+      "last_utc": "2026-12-11 17:55:03+00:00",
+      "segments": 10
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/AUDUSD/2026.parquet",
+      "rows": 69,
+      "sha256": "5ef8223786b6c73383472ecb82dc1a665783a39c9a480e3abc22c68940e66e75",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 05:59:15+00:00",
+      "last_utc": "2026-12-11 14:00:03+00:00",
+      "segments": 6
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/EURUSD/2026.parquet",
+      "rows": 65,
+      "sha256": "9722694d0d20788c1b47973cf99470a81fd8a17a6920d1feceae40888586b866",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 13:30:05+00:00",
+      "last_utc": "2026-12-11 17:15:48+00:00",
+      "segments": 5
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/GBPUSD/2026.parquet",
+      "rows": 126,
+      "sha256": "c22b43f236d4f61bbb12108c7e7de5dd5720d1e3a424a5a6999ae437d6e50aef",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 13:30:20+00:00",
+      "last_utc": "2026-12-11 17:19:45+00:00",
+      "segments": 4
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/NAS100/2026.parquet",
+      "rows": 1135,
+      "sha256": "1a30b53b51ade5e5268cf55da8f158c5fec5a8294bc463d70db380a2fc7c8b4d",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 10:41:43+00:00",
+      "last_utc": "2026-12-11 21:52:35+00:00",
+      "segments": 109
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/US30/2026.parquet",
+      "rows": 885,
+      "sha256": "4dc2ab902eaab13b28b7db688dc2a5f24fb9aaa3f86a566e154ec830e03972c2",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 10:46:05+00:00",
+      "last_utc": "2026-12-11 21:47:02+00:00",
+      "segments": 89
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/US500/2026.parquet",
+      "rows": 7006,
+      "sha256": "f98bf28f2e3a518226970a0da30d7c7c4c1f521aa705a0717449e38200a7b9ad",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 02:58:28+00:00",
+      "last_utc": "2026-12-11 21:27:07+00:00",
+      "segments": 463
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/USDCHF/2026.parquet",
+      "rows": 87,
+      "sha256": "792efb26636a36b8d44d5003ca4b7adf1415fa5da44ab29a8d5b352c4e691e60",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 14:00:04+00:00",
+      "last_utc": "2026-12-11 15:11:10+00:00",
+      "segments": 5
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/USDJPY/2026.parquet",
+      "rows": 139,
+      "sha256": "20e50573f46bc6fa6612a9b21b9b7002c63323763e08d3f6ed327f523471005f",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 02:28:08+00:00",
+      "last_utc": "2026-12-11 16:24:30+00:00",
+      "segments": 6
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/XAGUSD/2026.parquet",
+      "rows": 1298,
+      "sha256": "9fcfb4a660b02a5db2e88defd7c6c913afdfd968e104e2e4028792cf69c8bb28",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 00:06:17+00:00",
+      "last_utc": "2026-12-11 21:28:06+00:00",
+      "segments": 52
+    },
+    {
+      "file": "tradingview/BLACKBULL/100R/XAUUSD/2026.parquet",
+      "rows": 10360,
+      "sha256": "c3a04f25bb4472ef991eb2a8873b09e80e58a6eddd4f4c59ea8ec39ae201a46d",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 01:31:52+00:00",
+      "last_utc": "2026-12-11 21:50:12+00:00",
+      "segments": 633
+    },
+    {
+      "file": "tradingview/BLACKBULL/10R/AUDUSD/2026.parquet",
+      "rows": 5802,
+      "sha256": "b60f2c11ee51677433bd46fd3b3bc1b4931315254d15c59f5df5734c2fab140b",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-03 23:00:01+00:00",
+      "last_utc": "2026-12-11 21:31:53+00:00",
+      "segments": 215
+    },
+    {
+      "file": "tradingview/BLACKBULL/10R/EURUSD/2026.parquet",
+      "rows": 5738,
+      "sha256": "84bb23075ce8318e0311873aff2b76b1d6b06c290cb472860ae41d3f6678c69a",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 00:00:59+00:00",
+      "last_utc": "2026-12-11 21:42:32+00:00",
+      "segments": 266
+    },
+    {
+      "file": "tradingview/BLACKBULL/10R/GBPUSD/2026.parquet",
+      "rows": 6271,
+      "sha256": "78686abaf89998b88e3f5d5a199e1e956d6908c36207862abe3ba4e0d581875d",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 00:01:26+00:00",
+      "last_utc": "2026-12-11 21:44:21+00:00",
+      "segments": 321
+    },
+    {
+      "file": "tradingview/BLACKBULL/10R/US500/2026.parquet",
+      "rows": 228,
+      "sha256": "a80bd9be8bee633e18072461710d72bf9174010bd72e90588bf048445b72dcb1",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 11:00:44+00:00",
+      "last_utc": "2026-12-11 21:46:55+00:00",
+      "segments": 24
+    },
+    {
+      "file": "tradingview/BLACKBULL/10R/USDCHF/2026.parquet",
+      "rows": 6140,
+      "sha256": "d386c099d89720f7d40f4f915d3477b25700b7517ee41d67dc33b7b850c7e0bc",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-03 23:06:55+00:00",
+      "last_utc": "2026-12-11 21:21:08+00:00",
+      "segments": 279
+    },
+    {
+      "file": "tradingview/BLACKBULL/10R/USDJPY/2026.parquet",
+      "rows": 7418,
+      "sha256": "895e5b5d025d84bcf561b5d9430fc4d01d4710599f94b49504417b122586482d",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-03 23:38:41+00:00",
+      "last_utc": "2026-12-11 21:40:54+00:00",
+      "segments": 386
+    },
+    {
+      "file": "tradingview/BLACKBULL/10R/XAGUSD/2026.parquet",
+      "rows": 3818,
+      "sha256": "045c2dcd5d622478a98daa6d5e96d7356a9f570aa8f59d22a6855756bb799247",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 06:50:27+00:00",
+      "last_utc": "2026-12-11 21:45:31+00:00",
+      "segments": 333
+    },
+    {
+      "file": "tradingview/BLACKBULL/10R/XAUUSD/2026.parquet",
+      "rows": 371,
+      "sha256": "24257e26ee98cd79e932594fb9b88c9f8f6ef3b773840bb82f6f1948e2ef36db",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 10:35:12+00:00",
+      "last_utc": "2026-12-11 21:34:50+00:00",
+      "segments": 39
+    },
+    {
+      "file": "tradingview/CAPITALCOM/100R/US500/2026.parquet",
+      "rows": 410,
+      "sha256": "217309ecd51948a1e196ce5ae587deee5ccad57acc6e76c40dcc173e2f23a2d6",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 02:26:56+00:00",
+      "last_utc": "2026-12-11 20:59:57+00:00",
+      "segments": 16
+    },
+    {
+      "file": "tradingview/CAPITALCOM/10R/US500/2026.parquet",
+      "rows": 6450,
+      "sha256": "8610e148406e5157d95e8513d2625454c34780fcdde6900f602e54c3f6e6a98e",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 02:40:57+00:00",
+      "last_utc": "2026-12-11 21:46:06+00:00",
+      "segments": 441
+    },
+    {
+      "file": "tradingview/FOREXCOM/1000R/NAS100/2026.parquet",
+      "rows": 79,
+      "sha256": "0b41095858c8a0736694774ab5b182ee487eef7fd8ead680e9f73c9d26d631c0",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 02:28:16+00:00",
+      "last_utc": "2026-12-11 14:31:10+00:00",
+      "segments": 4
+    },
+    {
+      "file": "tradingview/FOREXCOM/100R/NAS100/2026.parquet",
+      "rows": 5425,
+      "sha256": "b9cc2124e51298802321b82b1ae5a4c225bbc24fa8a396b7d9883d94c853bcec",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-03 23:26:53+00:00",
+      "last_utc": "2026-12-11 20:20:00+00:00",
+      "segments": 285
+    },
+    {
+      "file": "tradingview/FOREXCOM/10R/NAS100/2026.parquet",
+      "rows": 2021,
+      "sha256": "a844f198d441359d2e55ad157bff56d43a4c9bba5c0de52ac3fc498184ed2a86",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 10:37:09+00:00",
+      "last_utc": "2026-12-11 21:58:23+00:00",
+      "segments": 200
+    },
+    {
+      "file": "tradingview/PEPPERSTONE/1000R/US30/2026.parquet",
+      "rows": 153,
+      "sha256": "1685605c553a58cad32936c579f8c9a04aeaf68dd437ebf0aeb5ba335f381f3e",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 08:07:50+00:00",
+      "last_utc": "2026-12-11 20:50:31+00:00",
+      "segments": 4
+    },
+    {
+      "file": "tradingview/PEPPERSTONE/100R/US30/2026.parquet",
+      "rows": 6776,
+      "sha256": "45ce4da840e41d70a06d1984654f17653b0123eb30306f5b83e9932fe480353b",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-03 23:57:48+00:00",
+      "last_utc": "2026-12-11 21:48:10+00:00",
+      "segments": 344
+    },
+    {
+      "file": "tradingview/PEPPERSTONE/10R/US30/2026.parquet",
+      "rows": 942,
+      "sha256": "9b13bc3f4657c769671714ce6a952e5f2751cb4a99b289b69337c42a5e2bb3a9",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 16:23:11+00:00",
+      "last_utc": "2026-12-11 21:47:38+00:00",
+      "segments": 94
+    },
+    {
+      "file": "tradingview/TVC/100R/DXY/2026.parquet",
+      "rows": 35,
+      "sha256": "34785720365f033696f8e4254a82543aa218a903a5be2a105fb70141d5ae913f",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 13:31:08+00:00",
+      "last_utc": "2026-12-11 16:02:16+00:00",
+      "segments": 3
+    },
+    {
+      "file": "tradingview/TVC/10R/DXY/2026.parquet",
+      "rows": 3918,
+      "sha256": "2525449e7d47c53eeb8c3527f5643154137253d8282e860e02948a0a3f0d18f3",
+      "is_range": true,
+      "input_weeks": [
+        "2026-49",
+        "2026-50"
+      ],
+      "first_utc": "2026-12-04 01:42:40+00:00",
+      "last_utc": "2026-12-11 21:54:30+00:00",
+      "segments": 179
+    }
+  ]
+}

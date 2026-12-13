@@ -1,0 +1,422 @@
+[
+  {
+    "file": "CAPITALCOM/100R/US500/2026.parquet",
+    "md5": "8b7eb78a20256f03d0f29c81682d9e22",
+    "bytes": 14212
+  },
+  {
+    "file": "CAPITALCOM/100R/US500/2026.parquet.manifest.json",
+    "md5": "97551761769f040dc606ecc0a42f812a",
+    "bytes": 427
+  },
+  {
+    "file": "CAPITALCOM/10R/US500/2026.parquet",
+    "md5": "12a47a0abaae91617aceb3aa7fa9b218",
+    "bytes": 98794
+  },
+  {
+    "file": "CAPITALCOM/10R/US500/2026.parquet.manifest.json",
+    "md5": "562a2d8bef033e15d57421cc3bf1a5b8",
+    "bytes": 428
+  },
+  {
+    "file": "PEPPERSTONE/100R/US30/2026.parquet",
+    "md5": "4fdaae180182028dddbd74bc3e8422f2",
+    "bytes": 138738
+  },
+  {
+    "file": "PEPPERSTONE/100R/US30/2026.parquet.manifest.json",
+    "md5": "3f016580dc4988568334a2e4322d84d0",
+    "bytes": 429
+  },
+  {
+    "file": "PEPPERSTONE/10R/US30/2026.parquet",
+    "md5": "1cf012c6a9afa2f4c4586cc599a0098a",
+    "bytes": 19970
+  },
+  {
+    "file": "PEPPERSTONE/10R/US30/2026.parquet.manifest.json",
+    "md5": "e374cd3afe763a7d1a8c817e4ba68653",
+    "bytes": 426
+  },
+  {
+    "file": "PEPPERSTONE/1000R/US30/2026.parquet",
+    "md5": "433baa52562ae265e59de2dbc5bad393",
+    "bytes": 9124
+  },
+  {
+    "file": "PEPPERSTONE/1000R/US30/2026.parquet.manifest.json",
+    "md5": "b3ac3eddaa0fc88f3ad448a9bde81dba",
+    "bytes": 427
+  },
+  {
+    "file": "FOREXCOM/100R/NAS100/2026.parquet",
+    "md5": "99c893a63dcfe0ddf138be90f714b9a1",
+    "bytes": 110397
+  },
+  {
+    "file": "FOREXCOM/100R/NAS100/2026.parquet.manifest.json",
+    "md5": "e5eb054ea6127a145b90d93f8478e05d",
+    "bytes": 428
+  },
+  {
+    "file": "FOREXCOM/10R/NAS100/2026.parquet",
+    "md5": "95af503745cef6dec8713bba3c908eec",
+    "bytes": 40334
+  },
+  {
+    "file": "FOREXCOM/10R/NAS100/2026.parquet.manifest.json",
+    "md5": "4bba2ae8627d5e6508a7b27c1d011a57",
+    "bytes": 427
+  },
+  {
+    "file": "FOREXCOM/1000R/NAS100/2026.parquet",
+    "md5": "b82280cadfd9e0ad7c231ff91c8f289f",
+    "bytes": 7312
+  },
+  {
+    "file": "FOREXCOM/1000R/NAS100/2026.parquet.manifest.json",
+    "md5": "aa5a4fedb05e4da3b755181d25ed26a1",
+    "bytes": 425
+  },
+  {
+    "file": "BLACKBULL/100R/XAUUSD/2026.parquet",
+    "md5": "1210277e1ebbe233e9ef76eb005e6d2d",
+    "bytes": 227050
+  },
+  {
+    "file": "BLACKBULL/100R/XAUUSD/2026.parquet.manifest.json",
+    "md5": "4303f32b2f64a96c4c4aedaba6cecf94",
+    "bytes": 430
+  },
+  {
+    "file": "BLACKBULL/100R/AUDUSD/2026.parquet",
+    "md5": "eea88737d92078777cd95f29f9d8d260",
+    "bytes": 8366
+  },
+  {
+    "file": "BLACKBULL/100R/AUDUSD/2026.parquet.manifest.json",
+    "md5": "b8b17a81076c91a96ec98ab91dcc17d8",
+    "bytes": 425
+  },
+  {
+    "file": "BLACKBULL/100R/GBPUSD/2026.parquet",
+    "md5": "72161daf8612d10d40a5628900fc09f3",
+    "bytes": 10216
+  },
+  {
+    "file": "BLACKBULL/100R/GBPUSD/2026.parquet.manifest.json",
+    "md5": "5d215a79db5170e8227d84c5232cd583",
+    "bytes": 426
+  },
+  {
+    "file": "BLACKBULL/100R/NAS100/2026.parquet",
+    "md5": "b59352cfbe55404f5e701e2c94496f27",
+    "bytes": 27961
+  },
+  {
+    "file": "BLACKBULL/100R/NAS100/2026.parquet.manifest.json",
+    "md5": "448de3b372a9feffae9540791cc496a5",
+    "bytes": 429
+  },
+  {
+    "file": "BLACKBULL/100R/EURUSD/2026.parquet",
+    "md5": "1927640b49d27262c5820c0e12d3a14f",
+    "bytes": 8122
+  },
+  {
+    "file": "BLACKBULL/100R/EURUSD/2026.parquet.manifest.json",
+    "md5": "76f3827212280764a430fc8e8b66b41c",
+    "bytes": 425
+  },
+  {
+    "file": "BLACKBULL/100R/USDCHF/2026.parquet",
+    "md5": "c5190efa2da78a12c6dbe238ef9de399",
+    "bytes": 8840
+  },
+  {
+    "file": "BLACKBULL/100R/USDCHF/2026.parquet.manifest.json",
+    "md5": "38684706059dd70e5607d94aa43ce796",
+    "bytes": 425
+  },
+  {
+    "file": "BLACKBULL/100R/XAGUSD/2026.parquet",
+    "md5": "ff3b8f43f59c854867443c594f47d101",
+    "bytes": 34269
+  },
+  {
+    "file": "BLACKBULL/100R/XAGUSD/2026.parquet.manifest.json",
+    "md5": "0630f06664c5cefbc0218ccb79d9ef75",
+    "bytes": 428
+  },
+  {
+    "file": "BLACKBULL/100R/US500/2026.parquet",
+    "md5": "ce4c7e2b6d5bbb5d05efda9c88c5a207",
+    "bytes": 115510
+  },
+  {
+    "file": "BLACKBULL/100R/US500/2026.parquet.manifest.json",
+    "md5": "0f7edbb7cd798eec28e6cd44668d1b36",
+    "bytes": 428
+  },
+  {
+    "file": "BLACKBULL/100R/USDJPY/2026.parquet",
+    "md5": "4929af30877ebdcbfe91f8c0a7a58eca",
+    "bytes": 10191
+  },
+  {
+    "file": "BLACKBULL/100R/USDJPY/2026.parquet.manifest.json",
+    "md5": "db78e98b8a8f4aa2b09ace29f960e7dc",
+    "bytes": 426
+  },
+  {
+    "file": "BLACKBULL/100R/US30/2026.parquet",
+    "md5": "22a43243318d9688350a39b51f64a305",
+    "bytes": 21034
+  },
+  {
+    "file": "BLACKBULL/100R/US30/2026.parquet.manifest.json",
+    "md5": "d4733353a94f47ac4e7b689134999fd4",
+    "bytes": 425
+  },
+  {
+    "file": "BLACKBULL/10R/XAUUSD/2026.parquet",
+    "md5": "5bcde8dd64c619c5775b1c3f37953477",
+    "bytes": 13421
+  },
+  {
+    "file": "BLACKBULL/10R/XAUUSD/2026.parquet.manifest.json",
+    "md5": "40ca1a5c8801cb3e0c9aa62de6397e6d",
+    "bytes": 426
+  },
+  {
+    "file": "BLACKBULL/10R/AUDUSD/2026.parquet",
+    "md5": "7d2c6525f8b16468cbf416303be119c9",
+    "bytes": 107884
+  },
+  {
+    "file": "BLACKBULL/10R/AUDUSD/2026.parquet.manifest.json",
+    "md5": "9ef5efb1910f4878b227852c35ce40ef",
+    "bytes": 428
+  },
+  {
+    "file": "BLACKBULL/10R/GBPUSD/2026.parquet",
+    "md5": "b99d15989aa2fa638400a8d3be625615",
+    "bytes": 109611
+  },
+  {
+    "file": "BLACKBULL/10R/GBPUSD/2026.parquet.manifest.json",
+    "md5": "0632d494c009abbb7f18c75f485dc0bf",
+    "bytes": 428
+  },
+  {
+    "file": "BLACKBULL/10R/EURUSD/2026.parquet",
+    "md5": "7bd6f98c7d6e3d4566d0ea81e6c0981b",
+    "bytes": 100436
+  },
+  {
+    "file": "BLACKBULL/10R/EURUSD/2026.parquet.manifest.json",
+    "md5": "e78ece577fc93fb2e0acff3454659064",
+    "bytes": 428
+  },
+  {
+    "file": "BLACKBULL/10R/USDCHF/2026.parquet",
+    "md5": "2b2eb9cccefb6e25606d78420392694a",
+    "bytes": 123106
+  },
+  {
+    "file": "BLACKBULL/10R/USDCHF/2026.parquet.manifest.json",
+    "md5": "d750ba28e1d52b4d1afd6c37ae56ecf7",
+    "bytes": 428
+  },
+  {
+    "file": "BLACKBULL/10R/XAGUSD/2026.parquet",
+    "md5": "e4a10b77b90e9fee5ee456728109a5f8",
+    "bytes": 72478
+  },
+  {
+    "file": "BLACKBULL/10R/XAGUSD/2026.parquet.manifest.json",
+    "md5": "7a7e435d75685dfa58c0ecd060118abb",
+    "bytes": 428
+  },
+  {
+    "file": "BLACKBULL/10R/US500/2026.parquet",
+    "md5": "d598480e7986a9b9a194873587047bab",
+    "bytes": 8468
+  },
+  {
+    "file": "BLACKBULL/10R/US500/2026.parquet.manifest.json",
+    "md5": "4758a1dc619cdececfafb10106ed10a1",
+    "bytes": 425
+  },
+  {
+    "file": "BLACKBULL/10R/USDJPY/2026.parquet",
+    "md5": "73dd60bac2375acc775dc9daec8102a9",
+    "bytes": 108864
+  },
+  {
+    "file": "BLACKBULL/10R/USDJPY/2026.parquet.manifest.json",
+    "md5": "edf0e7f4553060966353c43347c52aeb",
+    "bytes": 428
+  },
+  {
+    "file": "BLACKBULL/1000R/XAUUSD/2026.parquet",
+    "md5": "7bb582fe0bea393ce01c9222b686206c",
+    "bytes": 12544
+  },
+  {
+    "file": "BLACKBULL/1000R/XAUUSD/2026.parquet.manifest.json",
+    "md5": "5ec867b54833155bb5dbe0414cdc2a44",
+    "bytes": 428
+  },
+  {
+    "file": "BLACKBULL/1000R/NAS100/2026.parquet",
+    "md5": "1f57e76cc744087fb889f4aca7a505c4",
+    "bytes": 174007
+  },
+  {
+    "file": "BLACKBULL/1000R/NAS100/2026.parquet.manifest.json",
+    "md5": "ba1d67136e06b29fd5ef5a8d27c7786e",
+    "bytes": 430
+  },
+  {
+    "file": "BLACKBULL/1000R/US500/2026.parquet",
+    "md5": "4c0d4942f3112ef4f12dc7fc370d02cc",
+    "bytes": 14598
+  },
+  {
+    "file": "BLACKBULL/1000R/US500/2026.parquet.manifest.json",
+    "md5": "53ab706ca6476849cb8ce8cc15b6b1ae",
+    "bytes": 427
+  },
+  {
+    "file": "BLACKBULL/1000R/US30/2026.parquet",
+    "md5": "95de9d3ff2811780509edccb293bac9f",
+    "bytes": 149794
+  },
+  {
+    "file": "BLACKBULL/1000R/US30/2026.parquet.manifest.json",
+    "md5": "66ab7da47fc5492f017048f20e3bb71d",
+    "bytes": 428
+  },
+  {
+    "file": "BINANCE/100R/BNBUSDT/2026.parquet",
+    "md5": "7a5651c5b47e7ecb85f2376b2a804e7c",
+    "bytes": 47173
+  },
+  {
+    "file": "BINANCE/100R/BNBUSDT/2026.parquet.manifest.json",
+    "md5": "34fff2b55811590782d7ec19587f9764",
+    "bytes": 427
+  },
+  {
+    "file": "BINANCE/100R/SOLUSDT/2026.parquet",
+    "md5": "292ab05697f23424026b64f8f4b58b6e",
+    "bytes": 5948
+  },
+  {
+    "file": "BINANCE/100R/SOLUSDT/2026.parquet.manifest.json",
+    "md5": "ae168a05eb549ddf1ddf7a7b9d00f5d5",
+    "bytes": 424
+  },
+  {
+    "file": "BINANCE/100R/XRPUSDT/2026.parquet",
+    "md5": "29542a77da299e06109062c84f675914",
+    "bytes": 7044
+  },
+  {
+    "file": "BINANCE/100R/XRPUSDT/2026.parquet.manifest.json",
+    "md5": "aa7bcfee4e0e8753ed68281a633727f4",
+    "bytes": 424
+  },
+  {
+    "file": "BINANCE/100R/DOGEUSDT/2026.parquet",
+    "md5": "21ff2f875d554d986c1aade150c91273",
+    "bytes": 5555
+  },
+  {
+    "file": "BINANCE/100R/DOGEUSDT/2026.parquet.manifest.json",
+    "md5": "50e3080d81b6c0208971c55899429d18",
+    "bytes": 424
+  },
+  {
+    "file": "BINANCE/10R/BNBUSDT/2026.parquet",
+    "md5": "67860ad59eca55b20c023a2c2b453d48",
+    "bytes": 96315
+  },
+  {
+    "file": "BINANCE/10R/BNBUSDT/2026.parquet.manifest.json",
+    "md5": "2b575d76811cccf732cdc85fd526d1fd",
+    "bytes": 427
+  },
+  {
+    "file": "BINANCE/10R/SOLUSDT/2026.parquet",
+    "md5": "2c316367c4a80c7464357d3af3e2e51e",
+    "bytes": 85902
+  },
+  {
+    "file": "BINANCE/10R/SOLUSDT/2026.parquet.manifest.json",
+    "md5": "ecedf50e3933c5adc8f83b0aa4c5a79c",
+    "bytes": 427
+  },
+  {
+    "file": "BINANCE/10R/XRPUSDT/2026.parquet",
+    "md5": "6c11aca8f633f80f2540217ab8dbd160",
+    "bytes": 109528
+  },
+  {
+    "file": "BINANCE/10R/XRPUSDT/2026.parquet.manifest.json",
+    "md5": "a027b88c5b4f2ed38d26d5bd27b35fac",
+    "bytes": 427
+  },
+  {
+    "file": "BINANCE/10R/ADAUSDT/2026.parquet",
+    "md5": "1c5676fa52fa918126446fcf498adb7f",
+    "bytes": 7857
+  },
+  {
+    "file": "BINANCE/10R/ADAUSDT/2026.parquet.manifest.json",
+    "md5": "9aebb6ea2d51de2cfb9d0e7179887935",
+    "bytes": 423
+  },
+  {
+    "file": "BINANCE/10R/DOGEUSDT/2026.parquet",
+    "md5": "a640528a42ddab9c32a8db0098fa4c2a",
+    "bytes": 55709
+  },
+  {
+    "file": "BINANCE/10R/DOGEUSDT/2026.parquet.manifest.json",
+    "md5": "0f47cf36da4fd0d631fcc170f8165223",
+    "bytes": 427
+  },
+  {
+    "file": "BINANCE/1000R/BTCUSDT/2026.parquet",
+    "md5": "3c750835d01729e29aef42f8ded57ae0",
+    "bytes": 81769
+  },
+  {
+    "file": "BINANCE/1000R/BTCUSDT/2026.parquet.manifest.json",
+    "md5": "83429b8c22cfcfac928549f37c0ff99c",
+    "bytes": 429
+  },
+  {
+    "file": "TVC/100R/DXY/2026.parquet",
+    "md5": "c35007de5ac04a1af730324a781b1276",
+    "bytes": 6532
+  },
+  {
+    "file": "TVC/100R/DXY/2026.parquet.manifest.json",
+    "md5": "18690f578b54088b8d3442b7b3f82cb8",
+    "bytes": 416
+  },
+  {
+    "file": "TVC/10R/DXY/2026.parquet",
+    "md5": "643c9ad07887010d948705e373ba2d1e",
+    "bytes": 62496
+  },
+  {
+    "file": "TVC/10R/DXY/2026.parquet.manifest.json",
+    "md5": "8edf48755490d18d942c41cad892426a",
+    "bytes": 419
+  }
+]

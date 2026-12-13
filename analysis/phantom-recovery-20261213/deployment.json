@@ -1,0 +1,22 @@
+{
+  "ready": {
+    "remote": "gdrive_personal:/phantom/weekly-v1/READY.json",
+    "sha256": "58b841e42170d22d91ed33d63c497a08febf655b771c472e7bddc3bf40eb96ca",
+    "md5": "bcfb25f554d70fcf40e9ec0091639760",
+    "bytes": 899
+  },
+  "markets": 42,
+  "gold": {
+    "file": "tradingview/BLACKBULL/100R/XAUUSD/2026.parquet",
+    "rows": 10360,
+    "sha256": "c3a04f25bb4472ef991eb2a8873b09e80e58a6eddd4f4c59ea8ec39ae201a46d",
+    "is_range": true,
+    "input_weeks": [
+      "2026-49",
+      "2026-50"
+    ],
+    "first_utc": "2026-12-04 01:31:52+00:00",
+    "last_utc": "2026-12-11 21:50:12+00:00",
+    "segments": 633
+  }
+}
