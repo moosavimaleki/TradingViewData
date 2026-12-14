@@ -13,6 +13,8 @@ import pyarrow.ipc as ipc
 import pyarrow.parquet as pq
 
 logger = logging.getLogger(__name__)
+GOLD_1R_RAW_PATH = Path("range-reference") / "1R"
+GOLD_1R_CAPTURE_PURPOSE = "gold-phantom-v2-reference"
 SCHEMA = pa.schema([
     ("sequence", pa.int64()),
     ("request_id", pa.string()),

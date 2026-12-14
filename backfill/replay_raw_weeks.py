@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from collector.pipeline.range_guard import plan_raw_segments
 from collector.pipeline.range_source import classify_snapshot
-from collector.pipeline.raw_archive import verify_archive
+from collector.pipeline.raw_archive import GOLD_1R_CAPTURE_PURPOSE, GOLD_1R_RAW_PATH, verify_archive
 from collector.pipeline.weekly import week_key, open_week, save_week, atomic_json
 from collector.pipeline.ws_fetcher import _ws_decode
 
@@ -65,8 +65,12 @@ def load_run(directory):
             starts[rid]=event
         elif event['kind']=='request_end':
             statuses[rid]=json.loads(event['payload'])['status']
-        elif event['kind']=='capture_mode' and json.loads(event['payload']).get('phantomBars') is True:
-            manifest['replay_phantom']=True
+        elif event['kind']=='capture_mode':
+            mode = json.loads(event['payload'])
+            if mode.get('phantomBars') is True:
+                manifest['replay_phantom']=True
+            if mode.get('purpose') == GOLD_1R_CAPTURE_PURPOSE:
+                manifest['replay_reference_only'] = True
     # Adaptive attempts remain in immutable raw, but the latest successful
     # observation per market is authoritative. Avoid decoding every superseded
     # 2k/4k/8k attempt again (and accidentally treating them as separate history).
@@ -78,8 +82,6 @@ def load_run(directory):
     grouped = defaultdict(dict)
     for batch in [events]:
         for row in batch:
-            if row['kind'] == 'capture_mode' and json.loads(row['payload']).get('phantomBars') is True:
-                manifest['replay_phantom'] = True
             if not row['request_id']:
                 continue
             if row['request_id'] not in allowed:
@@ -155,9 +157,9 @@ def replay(directories, output, *, context_bars=8, limit=None, workers=4, resume
     for directory in directories:
         if len(runs) % 50 == 0:
             logger.info('Validating raw inventory progress=%s', len(runs))
-        manifest = json.loads((directory/'manifest.json').read_text())
-        if '/phantom/' in str(directory.resolve()) or any(p.name == 'phantom' for p in directory.parents):
+        if any(p.name == 'phantom' or p.parts[-2:] == GOLD_1R_RAW_PATH.parts for p in directory.parents):
             continue
+        manifest = json.loads((directory/'manifest.json').read_text())
         if manifest['run_id'] in seen:
             if seen[manifest['run_id']] != manifest['sha256']:
                 raise ValueError('Conflicting raw archive copies with the same run ID')
@@ -181,6 +183,8 @@ def replay(directories, output, *, context_bars=8, limit=None, workers=4, resume
     pool = ProcessPoolExecutor(max_workers=workers) if workers > 1 else None
     for number, (_, directory) in enumerate(runs, 1):
         manifest, items = load_run(directory)
+        if manifest.get('replay_reference_only'):
+            continue
         if manifest.get('replay_phantom'):
             raise ValueError('A phantom archive was passed as a normal raw input')
         selected, minutes = {}, {}

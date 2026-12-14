@@ -142,10 +142,11 @@ python scripts/verify_trading_view_client.py
 
 ## آرشیو خام و بازیابی
 
-سه لایه مستقل نگهداری می‌شوند:
+مسیرهای زیر مستقل نگهداری می‌شوند:
 
 - خام عادی (`phantomBars:false`): `raw/tradingview/DATE/RUN/data.parquet`
 - خام فانتوم سرور (`phantomBars:true`): `raw/phantom/tradingview/DATE/RUN/data.parquet`
+- مرجع خام ۱ رنج عادی طلا: `raw/range-reference/1R/tradingview/DATE/RUN/data.parquet`
 - مرج‌شده، فقط از خام عادی: `data/tradingview/BROKER/TF/SYMBOL/YEAR.parquet`
 
 هر فایل خام همهٔ نمادهای همان اجرا را با Zstd نگه می‌دارد و manifest مستقل دارد.
@@ -168,6 +169,21 @@ rawهای موجود حتی پس از شکست دریافت، بسته و به �
 python scripts/collect_phantom_raw.py --config config/collect_jobs.json \
   --raw-root data/raw --summary phantom_raw_summary.json
 ```
+
+**Phantom v2** نام فرمول آزمایشی بازسازی `100R` طلا در
+`backfill/gold_phantom.py` است، نه نام فانتوم دریافتی از سرور. شرح فرمول،
+تطابق‌ها و محدودیت‌ها در [گزارش آزمون](../analysis/phantom-lab-20261214/RESULTS.fa.md) است.
+این مدل در workflow اجرا نمی‌شود و جای فانتوم سرور را نمی‌گیرد.
+
+ورک‌فلو گردآوری در ساعت باز طبق تقویم نیویورک و استثناهای بروکر،
+برای بروکرهای دارای وظیفهٔ فعال `XAUUSD/100R` در تنظیمات همان اجرا
+(فعلاً BLACKBULL) یک دریافت `1R` با `phantomBars:false` هم انجام می‌دهد.
+شامل اجرای نیم‌ساعتهٔ طلا و اجراهای ماژور/مینور واجد شرایط است.
+پارامتر دستی `gold_1r_bars` تعداد درخواستی را تعیین می‌کند (پیش‌فرض ۱۲۰۰۰).
+این تعداد تضمین پوشش نیم ساعت نیست؛ تعداد واقعی و گسترهٔ زمانی هر دریافت
+در `gold_1r_raw_summary.json` ثبت می‌شود. `1R` خام در ZIP تغییرناپذیر
+`raw-bundles/DATE/RUN-ATTEMPT.zip` کنار بقیهٔ داده‌های خام آپلود و تأیید
+می‌شود، به مرج هفتگی/سالانه راه پیدا نمی‌کند و فانتوم `1R` درخواست نمی‌شود.
 
 collector همیشه زیر `DATA_ROOT/raw` یک مسیر جدید شامل زمان UTC و UUID می‌سازد.
 همهٔ نمادها، تایم‌فریم‌ها و تلاش‌های دریافتِ آن اجرا در یک `data.parquet`

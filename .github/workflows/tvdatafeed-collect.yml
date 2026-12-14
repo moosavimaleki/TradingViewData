@@ -35,6 +35,10 @@ on:
         description: "Maximum bars per symbol/timeframe request"
         required: true
         default: "5000"
+      gold_1r_bars:
+        description: "Requested raw normal XAUUSD 1R bars per eligible broker (2-30000)"
+        required: false
+        default: "12000"
 
 concurrency:
   group: tvdatafeed-collector
@@ -238,6 +242,16 @@ jobs:
             --config "$EFFECTIVE_CONFIG_PATH" --raw-root "$RAW_ROOT" \
             --summary phantom_raw_summary.json
 
+      - name: Capture normal gold 1R for Phantom v2 backfill
+        id: collect_gold_1r
+        if: always() && !cancelled() && steps.collect.outcome != 'skipped' && steps.collect.outcome != ''
+        env:
+          GOLD_1R_BARS: ${{ github.event.inputs.gold_1r_bars || '12000' }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python scripts/collect_gold_1r_raw.py --config "$EFFECTIVE_CONFIG_PATH" \
+            --raw-root "$RAW_ROOT" --bars "$GOLD_1R_BARS" --summary gold_1r_raw_summary.json
+
       - name: Pull independent verified phantom weeks
         id: pull_phantom
         if: always() && steps.collect_phantom.outcome == 'success'
@@ -376,6 +390,7 @@ jobs:
           path: |
             tvdatafeed_summary.json
             phantom_raw_summary.json
+            gold_1r_raw_summary.json
             tvdatafeed_pull.json
             raw_drive_receipt.json
             evidence_drive_receipt.json

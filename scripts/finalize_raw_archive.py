@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from collector.pipeline.raw_archive import finalize_archive
+from collector.pipeline.raw_archive import GOLD_1R_RAW_PATH, finalize_archive
 
 
 def main():
@@ -19,6 +19,7 @@ def main():
     logging.basicConfig(level=logging.INFO)
     runs = sorted(args.raw_root.glob("tradingview/*/*/metadata.json"))
     runs += sorted(args.raw_root.glob("phantom/tradingview/*/*/metadata.json"))
+    runs += sorted((args.raw_root / GOLD_1R_RAW_PATH).glob("tradingview/*/*/metadata.json"))
     if not runs:
         raise SystemExit("No raw archive was created; refusing to publish processed data")
     for metadata in runs:
