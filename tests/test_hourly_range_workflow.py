@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import pytest
+import yaml
 
 
 WORKFLOW = Path(__file__).resolve().parents[1]/'.github/workflows/tvdatafeed-collect.yml'
@@ -16,18 +17,35 @@ def workflow():
     return WORKFLOW.read_text()
 
 
-def test_half_hourly_schedule_preserves_full_market_schedules():
-    crons = re.findall(r'^    - cron: "([^"]+)"$', workflow(), re.M)
-    assert crons==['0 */6 * * *', '0 1-5,7-11,13-17,19-23 * * *', '*/30 * * * *']
+def test_each_market_schedule_calls_the_shared_pipeline_with_one_cron():
+    shared = yaml.safe_load(workflow())
+    triggers = shared.get('on', shared.get(True))
+    assert set(triggers) == {'workflow_call', 'workflow_dispatch'}
+    assert shared['jobs']['run']['concurrency'] == {
+        'group': 'tvdatafeed-collector', 'cancel-in-progress': False, 'queue': 'max',
+    }
+    for name, cron, mode, config in [
+        ('gold', '7,37 * * * *', 'minor', 'config/collect_jobs_gold_100r.json'),
+        ('major', '17 */6 * * *', 'major', None),
+        ('minor', '17 1-5,7-11,13-17,19-23 * * *', 'minor', None),
+    ]:
+        caller = yaml.safe_load(WORKFLOW.with_name(f'tvdatafeed-{name}.yml').read_text())
+        assert caller.get('on', caller.get(True)) == {'schedule': [{'cron': cron}]}
+        assert 'concurrency' not in caller
+        job = caller['jobs']['collect']
+        assert job['uses'] == './.github/workflows/tvdatafeed-collect.yml'
+        assert job['with']['run_mode'] == mode
+        assert job['with'].get('config_path') == config
+        assert job['secrets'] == 'inherit'
+        assert job['permissions']['contents'] == 'write'
 
 
 @pytest.mark.parametrize('event,schedule,mode,hour,expected', [
-    ('schedule', '*/30 * * * *', 'auto', '00', 'minor'),
-    ('schedule', '*/30 * * * *', 'auto', '07', 'minor'),
-    ('schedule', '*/30 * * * *', 'major', '01', 'minor'),
-    ('schedule', '*/30 * * * *', 'auto', '06', 'minor'),
-    ('schedule', '0 */6 * * *', 'auto', '07', 'major'),
-    ('schedule', '0 1-5,7-11,13-17,19-23 * * *', 'auto', '06', 'minor'),
+    ('schedule', '7,37 * * * *', 'minor', '00', 'minor'),
+    ('schedule', '7,37 * * * *', 'minor', '07', 'minor'),
+    ('schedule', '7,37 * * * *', 'minor', '06', 'minor'),
+    ('schedule', '17 */6 * * *', 'major', '07', 'major'),
+    ('schedule', '17 1-5,7-11,13-17,19-23 * * *', 'minor', '06', 'minor'),
     ('workflow_dispatch', '', 'auto', '06', 'major'),
     ('workflow_dispatch', '', 'auto', '08', 'minor'),
     ('workflow_dispatch', '', 'major', '08', 'major'),
@@ -47,25 +65,23 @@ def test_actual_mode_resolution_shell(tmp_path, event, schedule, mode, hour, exp
     block = re.split(r'^      - ', block, maxsplit=1, flags=re.M)[0]
     shell = block.split('        run: |\n', 1)[1]
     shell = '\n'.join(line[10:] if line.startswith('          ') else line for line in shell.splitlines())
-    substitutions = {
-        "github.event.inputs.config_path || 'config/collect_jobs.json'": str(config),
-        'github.event_name': event, "github.event.schedule || ''": schedule,
-        "github.event.inputs.run_mode || 'auto'": mode,
-    }
-    for key, value in substitutions.items():
-        shell = shell.replace('${{ '+key+' }}', value)
+    gold = schedule == '7,37 * * * *'
     assert '${{' not in shell
     shell = shell.replace('mktemp /tmp/collect_jobs_minor.XXXXXX.json', f'mktemp {tmp_path}/minor.XXXXXX.json')
     shell = 'date() { printf "%s\\n" "'+hour+'"; }\n'+shell
     result = subprocess.run(['bash', '-euo', 'pipefail', '-c', shell],
         env={**os.environ, 'GITHUB_ENV': str(env_path),
+             'BASE_CONFIG_PATH': 'config/collect_jobs_gold_100r.json' if gold else str(config),
+             'EVENT_NAME': event, 'EVENT_SCHEDULE': schedule, 'INPUT_MODE': mode,
              'PATH': str(Path(sys.executable).parent)+os.pathsep+os.environ.get('PATH', '')},
         capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     saved = dict(line.split('=', 1) for line in env_path.read_text().splitlines())
     assert saved['RUN_MODE'] == expected
+    assert saved['RUN_EVENT_SCHEDULE'] == schedule
+    assert saved['GOLD_ONLY'] == str(gold).lower()
     effective = json.loads(Path(saved['EFFECTIVE_CONFIG_PATH']).read_text())
-    if event=='schedule' and schedule=='*/30 * * * *':
+    if gold:
         assert effective==json.loads(Path('config/collect_jobs_gold_100r.json').read_text())
     elif expected == 'minor':
         assert len(effective['jobs']) == 3

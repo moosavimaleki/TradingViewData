@@ -1,10 +1,14 @@
-name: Collect Markets (Major, Minor and Gold 30m)
+name: Collect Markets (Manual and Shared)
 
 on:
-  schedule:
-    - cron: "0 */6 * * *"
-    - cron: "0 1-5,7-11,13-17,19-23 * * *"
-    - cron: "*/30 * * * *"
+  workflow_call:
+    inputs:
+      run_mode:
+        type: string
+        required: true
+      config_path:
+        type: string
+        default: "config/collect_jobs.json"
   workflow_dispatch:
     inputs:
       run_mode:
@@ -40,10 +44,6 @@ on:
         required: false
         default: "12000"
 
-concurrency:
-  group: tvdatafeed-collector
-  cancel-in-progress: false
-
 jobs:
   market_gate:
     runs-on: ubuntu-latest
@@ -56,7 +56,7 @@ jobs:
       - name: Check New York gold session before installing dependencies
         id: session
         env:
-          GOLD_ONLY: ${{ github.event.schedule == '*/30 * * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.config_path == 'config/collect_jobs_gold_100r.json') }}
+          GOLD_ONLY: ${{ inputs.config_path == 'config/collect_jobs_gold_100r.json' }}
         run: |
           if [ "$GOLD_ONLY" = "true" ]; then
             python3 scripts/gold_session.py --github-output "$GITHUB_OUTPUT"
@@ -67,6 +67,10 @@ jobs:
   run:
     needs: market_gate
     if: needs.market_gate.outputs.is_open == 'true'
+    concurrency:
+      group: tvdatafeed-collector
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -93,28 +97,15 @@ jobs:
           echo "Pinned RUN_YEAR=$YEAR"
 
       - name: Resolve run mode and effective config
+        env:
+          BASE_CONFIG_PATH: ${{ inputs.config_path || 'config/collect_jobs.json' }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule || '' }}
+          INPUT_MODE: ${{ inputs.run_mode || 'auto' }}
         run: |
           set -euo pipefail
-          BASE_CONFIG_PATH="${{ github.event.inputs.config_path || 'config/collect_jobs.json' }}"
-          EVENT_NAME="${{ github.event_name }}"
-          EVENT_SCHEDULE="${{ github.event.schedule || '' }}"
-          INPUT_MODE="${{ github.event.inputs.run_mode || 'auto' }}"
           HOUR_UTC="$(date -u +%H)"
-
-          RUN_MODE="auto"
-          if [ "$EVENT_NAME" = "schedule" ]; then
-            case "$EVENT_SCHEDULE" in
-              '*/30 * * * *') BASE_CONFIG_PATH="config/collect_jobs_gold_100r.json"; RUN_MODE="minor" ;;
-              '0 */6 * * *') RUN_MODE="major" ;;
-              '0 1-5,7-11,13-17,19-23 * * *') RUN_MODE="minor" ;;
-              *) echo "Unknown schedule: $EVENT_SCHEDULE" >&2; exit 1 ;;
-            esac
-          fi
-
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_MODE" != "auto" ]; then
-            RUN_MODE="$INPUT_MODE"
-          fi
-
+          RUN_MODE="$INPUT_MODE"
           if [ "$RUN_MODE" = "auto" ]; then
             if [ $((10#$HOUR_UTC % 6)) -eq 0 ]; then
               RUN_MODE="major"

@@ -1,0 +1,14 @@
+name: Collect Markets (Major)
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+
+jobs:
+  collect:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/tvdatafeed-collect.yml
+    with:
+      run_mode: major
+    secrets: inherit

@@ -1,0 +1,14 @@
+name: Collect Markets (Minor)
+
+on:
+  schedule:
+    - cron: "17 1-5,7-11,13-17,19-23 * * *"
+
+jobs:
+  collect:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/tvdatafeed-collect.yml
+    with:
+      run_mode: minor
+    secrets: inherit

@@ -115,6 +115,7 @@ def test_compaction_runs_on_sunday_and_shares_collector_lock():
     assert trigger['schedule'][0]['cron']=='30 4 * * 0'
     assert workflow['concurrency']['group']=='tvdatafeed-collector'
     assert not workflow['concurrency']['cancel-in-progress']
+    assert workflow['concurrency']['queue']=='max'
 
 
 def test_all_workflow_shell_steps_parse_as_bash():
