@@ -1,0 +1,16 @@
+name: Gold collection trigger smoke
+
+on:
+  push:
+    branches:
+      - codex/gold-trigger-smoke-20261215
+
+jobs:
+  collect:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/tvdatafeed-collect.yml
+    with:
+      run_mode: minor
+      config_path: config/collect_jobs_gold_100r.json
+    secrets: inherit
