@@ -29,6 +29,7 @@
 
 | گزارش | وضعیت | زمان اجرا (تهران) |
 |---|---|---|
+| 📄 [2026-12-18T12-17-25Z.md](https://github.com/moosavimaleki/TradingViewData/blob/main/artifacts/tvdatafeed/2026-12-18T12-17-25Z.md) | ✅ `success` | `2026-12-18` `15:47:25` |
 | 📄 [2026-12-18T06-17-22Z.md](https://github.com/moosavimaleki/TradingViewData/blob/main/artifacts/tvdatafeed/2026-12-18T06-17-22Z.md) | ✅ `success` | `2026-12-18` `09:47:22` |
 | 📄 [2026-12-18T05-16-13Z.md](https://github.com/moosavimaleki/TradingViewData/blob/main/artifacts/tvdatafeed/2026-12-18T05-16-13Z.md) | ✅ `success` | `2026-12-18` `08:46:13` |
 | 📄 [2026-12-18T00-17-24Z.md](https://github.com/moosavimaleki/TradingViewData/blob/main/artifacts/tvdatafeed/2026-12-18T00-17-24Z.md) | ✅ `success` | `2026-12-18` `03:47:24` |
@@ -38,6 +39,5 @@
 | 📄 [2026-12-17T12-17-26Z.md](https://github.com/moosavimaleki/TradingViewData/blob/main/artifacts/tvdatafeed/2026-12-17T12-17-26Z.md) | ✅ `success` | `2026-12-17` `15:47:26` |
 | 📄 [2026-12-17T06-17-23Z.md](https://github.com/moosavimaleki/TradingViewData/blob/main/artifacts/tvdatafeed/2026-12-17T06-17-23Z.md) | ✅ `success` | `2026-12-17` `09:47:23` |
 | 📄 [2026-12-17T05-48-11Z.md](https://github.com/moosavimaleki/TradingViewData/blob/main/artifacts/tvdatafeed/2026-12-17T05-48-11Z.md) | ✅ `success` | `2026-12-17` `09:18:11` |
-| 📄 [2026-12-17T00-17-17Z.md](https://github.com/moosavimaleki/TradingViewData/blob/main/artifacts/tvdatafeed/2026-12-17T00-17-17Z.md) | ✅ `success` | `2026-12-17` `03:47:17` |
 
 <!-- RUN_TABLE_END -->
