@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import gold_range_merge as gold
 from .normalize import normalize_frame
 from .range_source import FINE_LABELS, OHLC, classify_snapshot
 from .storage import _write_parquet_atomic, _row_to_dict
@@ -206,17 +207,23 @@ def plan_raw_segments(current, annotated, *, context_bars=8):
 
 
 def guarded_save(path, current, raw, minute, *, folder, meta, context_bars=8,
-                 fallback='missing-only', reference_error=None, segments=False, save_frame=None):
+                 fallback='missing-only', reference_error=None, segments=False, save_frame=None,
+                 protected=0):
     """Write evidence before a protected primary update; fallback never overwrites it."""
     if fallback not in ('missing-only', 'none'):
         raise ValueError('Unsupported range fallback policy')
     path, folder = Path(path), Path(folder)
     folder.mkdir(parents=True, exist_ok=False)
-    annotated, evidence = classify_snapshot(raw, minute, run_id=meta['run_id'],
-        request_id=meta.get('request_id', 'collector'), captured_at_UTC=meta['captured_at_UTC'])
-    current = normalize_frame(current, drop_latest_candle=False, is_range=True)
-    planner = plan_raw_segments if segments else plan_update
-    planned, decision = planner(current, annotated, context_bars=context_bars)
+    if segments and (meta['broker'], meta['symbol'], meta['timeframe']) == gold.MARKET:
+        annotated, evidence = gold.classify_gold(raw, minute, phantom=False)
+        planned, decision = gold.plan_gold(current, annotated, phantom=False,
+            source=f"{meta['run_id']}:{meta['request_id']}", protected=protected, context_bars=context_bars)
+    else:
+        annotated, evidence = classify_snapshot(raw, minute, run_id=meta['run_id'],
+            request_id=meta.get('request_id', 'collector'), captured_at_UTC=meta['captured_at_UTC'])
+        current = normalize_frame(current, drop_latest_candle=False, is_range=True)
+        planner = plan_raw_segments if segments else plan_update
+        planned, decision = planner(current, annotated, context_bars=context_bars)
     logger.info('range merge policy=%s market=%s:%s tf=%s decision=%s reason=%s replaced=%s accepted=%s old_start=%s new_start=%s context=%s cleaning=%s',
         decision['join_policy'], meta['broker'], meta['symbol'], meta['timeframe'], decision['decision'],
         decision.get('reason'), decision.get('replaced_rows', 0), decision.get('accepted_rows', 0),
@@ -240,7 +247,8 @@ def guarded_save(path, current, raw, minute, *, folder, meta, context_bars=8,
         normalized_reference = normalize_frame(minute, drop_latest_candle=False)
         reference_sha = hashlib.sha256(pd.util.hash_pandas_object(
             normalized_reference, index=False).to_numpy().tobytes()).hexdigest()
-    report = {**evidence, **meta, **decision, 'policy': 'latest-clean-exact-context-v2',
+    report_policy = gold.POLICY if decision['join_policy'] == gold.POLICY else 'latest-clean-exact-context-v2'
+    report = {**evidence, **meta, **decision, 'policy': report_policy,
               'reference_error': reference_error, 'fallback_policy': fallback,
               'reference_rows': len(minute) if minute is not None else 0,
               'normalized_reference_sha256': reference_sha,

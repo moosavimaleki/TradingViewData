@@ -104,10 +104,11 @@ def read_week(path):
     return frame, metadata
 
 
-def carry_tail(frame, count=CARRY_ROWS):
+def carry_tail(frame, count=CARRY_ROWS, *, whole_seconds=False):
     start = max(0, len(frame)-count)
     # Include the complete exact-timestamp group, even if this exceeds 5000.
-    while start and frame.ts.iloc[start] == frame.ts.iloc[start-1]:
+    clock = np.floor(frame.ts) if whole_seconds else frame.ts
+    while start and clock.iloc[start] == clock.iloc[start-1]:
         start -= 1
     return frame.iloc[start:].reset_index(drop=True).copy(), start
 
@@ -126,7 +127,8 @@ def open_week(folder, key, *, is_range):
     parent = None
     if earlier:
         prior, info = read_week(earlier[-1])
-        frame, start = carry_tail(prior)
+        frame, start = carry_tail(prior, whole_seconds=(is_range and
+            folder.parts[-3:] == ('BLACKBULL', '100R', 'XAUUSD')))
         parent = {'week': info['week'], 'sha256': info['sha256'], 'tail_start': start,
                   'rows': len(prior), 'carry_sha256': frame_digest(frame)}
     metadata = {'version': 1, 'week': key, 'is_range': is_range, 'parent': parent,

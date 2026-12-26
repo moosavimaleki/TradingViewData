@@ -138,7 +138,7 @@ def _fetch_range_with_overlap(
         fetched = normalize_frame(None, drop_latest_candle=True, is_range=True)
     if not enforce_timestamp_overlap:
         if inspect_snapshot is not None:
-            inspect_snapshot(received)
+            inspect_snapshot(raw)
         return fetched, {"cutoff_ts": cutoff_ts, "fetched_n_bars": int(n_bars),
                          "snapshot_first_ts": snapshot_first_ts, "snapshot_last_ts": snapshot_last_ts,
                          "replacement_start_ts": None, "join_policy": "earliest-exact-ohlcv-v2"}
@@ -344,7 +344,9 @@ def _run_collection(args, raw_archive: RawArchive) -> None:
                 merge_stats = guarded_save(out_file, old_df, snapshots[-1], minute, folder=folder, meta=meta,
                     context_bars=getattr(args, "range_context_bars", 8),
                     fallback=getattr(args, "range_fallback", "missing-only"), reference_error=reference_error,
-                    segments=weekly, save_frame=(lambda p, f: save_week(p, f, week_meta)) if weekly else None)
+                    segments=weekly, protected=min(8, week_meta['carry_rows']) if weekly else 0,
+                    save_frame=(lambda p, f: save_week(p, f, week_meta)) if weekly else None)
+                diag['join_policy'] = merge_stats['source_guard']['join_policy']
                 diag["source_guard"] = merge_stats["source_guard"]
                 if not merge_stats["primary_modified"]:
                     if weekly:

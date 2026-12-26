@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Merge real server phantom captures, never synthesize phantom prices.
 
-Source labels are transferred only from the explicitly paired normal request,
+BLACKBULL XAUUSD 100R uses its own raw and a native M1 reference. For other
+markets, source labels are transferred only from the explicitly paired normal request,
 for complete timestamp groups with identical ordered volumes. This conservative
 policy does not claim independent tick verification or use normal OHLC as phantom.
 """
@@ -17,6 +18,7 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backfill.replay_raw_weeks import load_run
+from collector.pipeline import gold_range_merge as gold
 from collector.pipeline.range_source import classify_snapshot, FINE_LABELS
 from collector.pipeline.range_guard import plan_raw_segments
 from collector.pipeline.weekly import open_week, save_week, week_key, atomic_json
@@ -49,14 +51,22 @@ def apply_pair(args):
     capture = req['received_at'].isoformat()
     path, old, meta = open_week(output/'weekly'/broker/tf/symbol,
                                week_key(req['received_at']), is_range=True)
-    if meta.get('phantom_capture_at', '') >= capture:
+    if meta.get('phantom_capture_at', '') > capture or (
+            meta.get('phantom_capture_at') == capture and
+            (meta.get('last_phantom_request') or rid) >= rid):
         return None
-    labelled, _ = classify_snapshot(normal['frame'], minutes.get((broker,symbol)),
-        run_id=nm['run_id'],request_id=pair['normal_request_id'],
-        captured_at_UTC=normal['request']['received_at'].isoformat())
-    annotated = annotate(item['frame'], labelled, run_id=m['run_id'],
-                         request_id=rid,captured=capture)
-    result, decision = plan_raw_segments(old, annotated, context_bars=8)
+    if (broker, symbol, tf) == gold.MARKET:
+        annotated, evidence = gold.classify_gold(item['frame'], minutes.get((broker, symbol)), phantom=True)
+        result, decision = gold.plan_gold(old, annotated, phantom=True,
+            source=f"{m['run_id']}:{rid}", protected=min(8, meta['carry_rows']))
+        decision.update(evidence)
+    else:
+        labelled, _ = classify_snapshot(normal['frame'], minutes.get((broker,symbol)),
+            run_id=nm['run_id'],request_id=pair['normal_request_id'],
+            captured_at_UTC=normal['request']['received_at'].isoformat())
+        annotated = annotate(item['frame'], labelled, run_id=m['run_id'],
+                             request_id=rid,captured=capture)
+        result, decision = plan_raw_segments(old, annotated, context_bars=8)
     record = {'run_id':m['run_id'],'market':f'{broker}/{tf}/{symbol}',
               'raw_sha256':m['sha256'],'normal_run_id':nm['run_id'],
               'normal_raw_sha256':nm['sha256'],'phantom_request_id':rid,
@@ -65,7 +75,8 @@ def apply_pair(args):
               'decision':decision}
     if result is not None:
         meta.update(recovery_source='server-phantom-paired-normal-v1',
-                    phantom_capture_at=capture,last_raw_sha256=m['sha256'])
+                    merge_policy=decision['join_policy'], phantom_capture_at=capture,
+                    last_phantom_request=rid, last_raw_sha256=m['sha256'])
         save_week(path,result,meta)
     logging.info('Phantom merge market=%s accepted=%s replaced=%s', record['market'],
                  decision['accepted_rows'],decision['replaced_rows'])
@@ -107,23 +118,36 @@ def merge(directories, output, *, expected_week=None):
         pairs = {p['phantom_request_id']: p for e in pair_events if e['kind']=='paired_request'
                  for p in [json.loads(e['payload'])]}
         arguments = []
+        keys = ('broker','symbol','timeframe')
         for item in items:
             req = item['request']; rid = req['request_id']
             definition = item.get('definition', {}).get('inputs', {}).get('phantomBars')
             if definition is not None and definition is not True:
                 raise ValueError('Phantom archive contains an explicit normal series')
             pair = pairs.get(rid)
-            if not pair or pair['normal_request_id'] not in normals:
+            if not pair:
                 continue
-            normal = normals[pair['normal_request_id']]
-            keys = ('broker','symbol','timeframe')
-            if any(req[k] != normal['request'][k] for k in keys):
+            normal = normals.get(pair['normal_request_id'])
+            is_gold = tuple(req[k] for k in keys) == gold.MARKET
+            if normal is None and not is_gold:
+                continue
+            if any(req[k] != pair[k] for k in keys) or (normal and any(req[k] != normal['request'][k] for k in keys)):
                 raise ValueError('Paired request market mismatch')
+            if is_gold and definition is not True:
+                raise ValueError('Gold phantom requires an explicit phantom series definition')
             arguments.append((req,item,pair,normal,nm,m,minutes,output))
         with ProcessPoolExecutor(max_workers=4) as pool:
-            reports.extend(record for record in pool.map(apply_pair,arguments) if record is not None)
+            # Multiple gold captures target the same parquet; never race its read/modify/write.
+            others = [a for a in arguments if tuple(a[0][k] for k in keys) != gold.MARKET]
+            reports.extend(record for record in pool.map(apply_pair,others) if record is not None)
+        golds = [a for a in arguments if tuple(a[0][k] for k in keys) == gold.MARKET]
+        for args in sorted(golds, key=lambda a: a[0]['received_at']):
+            record = apply_pair(args)
+            if record is not None:
+                reports.append(record)
         atomic_json(output/'phantom-replay-checkpoint.json', {'last_run':m['run_id'], 'records':reports})
     atomic_json(output/'range_quality/phantom/merge-report.json', {'representation':'server-phantom',
+                'gold_100r_policy':gold.POLICY,
                 'policy':'paired-clean-complete-timestamp-and-volume-groups-v1','records':reports})
     return reports
 

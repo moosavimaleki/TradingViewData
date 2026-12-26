@@ -23,6 +23,7 @@ import pyarrow.parquet as pq
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from collector.pipeline import gold_range_merge as gold
 from collector.pipeline.range_guard import plan_raw_segments
 from collector.pipeline.range_source import classify_snapshot
 from collector.pipeline.raw_archive import GOLD_1R_CAPTURE_PURPOSE, GOLD_1R_RAW_PATH, verify_archive
@@ -42,8 +43,14 @@ def apply_market(args):
     broker, symbol, timeframe = key
     week=week_key(request['received_at'])
     path, old, meta=open_week(output/'weekly'/broker/timeframe/symbol,week,is_range=True)
-    annotated,evidence=label((raw,minute,manifest['run_id'],request['request_id'],request['received_at'].isoformat()))
-    result,decision=plan_raw_segments(old,annotated,context_bars=context_bars)
+    if key == gold.MARKET:
+        annotated, evidence = gold.classify_gold(raw, minute, phantom=False)
+        result, decision = gold.plan_gold(old, annotated, phantom=False,
+            source=f"{manifest['run_id']}:{request['request_id']}", protected=min(8, meta['carry_rows']),
+            context_bars=context_bars)
+    else:
+        annotated,evidence=label((raw,minute,manifest['run_id'],request['request_id'],request['received_at'].isoformat()))
+        result,decision=plan_raw_segments(old,annotated,context_bars=context_bars)
     if result is not None:
         meta['recovery_source']='normal-raw-only'
         meta['last_raw_sha256']=manifest['sha256']
@@ -79,6 +86,9 @@ def load_run(directory):
             tf='1m' if event['timeframe']=='1' else event['timeframe']
             selected[(event['broker'],event['symbol'],tf)]=rid
     allowed=set(selected.values())
+    # Short and long observations from one execution may witness different edges.
+    allowed.update(rid for rid, event in starts.items() if statuses.get(rid) == 'ok' and
+                   (event['broker'], event['symbol'], event['timeframe']) == gold.MARKET)
     grouped = defaultdict(dict)
     for batch in [events]:
         for row in batch:
@@ -145,6 +155,8 @@ def replay(directories, output, *, context_bars=8, limit=None, workers=4, resume
     checkpoint = None
     if resume:
         checkpoint = json.loads((output/'replay_manifest.json').read_text())
+        if checkpoint.get('gold_merge_policy') != gold.POLICY:
+            raise ValueError('Replay policy changed: start in a new directory, do not mix old and new results')
         if checkpoint.get('representation') != 'regular-wire-s':
             raise ValueError('Cannot resume a frame-based trial as authoritative wire recovery')
         if checkpoint['context_bars'] != context_bars:
@@ -187,7 +199,7 @@ def replay(directories, output, *, context_bars=8, limit=None, workers=4, resume
             continue
         if manifest.get('replay_phantom'):
             raise ValueError('A phantom archive was passed as a normal raw input')
-        selected, minutes = {}, {}
+        selected, minutes, gold_attempts = {}, {}, []
         for item in items:
             request = item['request']
             key = request['broker'], request['symbol']
@@ -198,16 +210,23 @@ def replay(directories, output, *, context_bars=8, limit=None, workers=4, resume
                 # normal Python WS path. An explicit phantom true is excluded.
                 if item.get('definition', {}).get('inputs', {}).get('phantomBars') is True:
                     continue
-                selected[(*key, request['timeframe'].upper())] = item
+                market = (*key, request['timeframe'].upper())
+                if market == gold.MARKET:
+                    gold_attempts.append(item)
+                else:
+                    selected[market] = item
         entries = [(key, item) for key, item in selected.items() if 'bar_index' in item['frame'] and len(item['frame']) >= 2]
         arguments = [(key,item['frame'],item['request'],minutes.get(key[:2]),manifest,output,context_bars)
                      for key,item in entries]
         # Markets have disjoint files. Complete this whole run before advancing
         # to the next UTC run, so parallel I/O never reorders market history.
         records.extend(pool.map(apply_market,arguments) if pool else map(apply_market,arguments))
+        for item in sorted(gold_attempts, key=lambda x: x['request']['received_at']):
+            records.append(apply_market((gold.MARKET, item['frame'], item['request'],
+                minutes.get(gold.MARKET[:2]), manifest, output, context_bars)))
         logger.info('Replay run=%s/%s utc=%s markets=%s source=%s', number+completed, len(runs)+completed, manifest['created_at'], len(selected), directory)
         atomic_json(output/'replay_manifest.json', {'version': 1, 'raw_only': True,
-            'representation': 'regular-wire-s',
+            'representation': 'regular-wire-s', 'gold_merge_policy': gold.POLICY,
             'last_completed_run': manifest['run_id'], 'completed_runs': number+completed, 'total_runs': len(runs)+completed,
             'context_bars': context_bars, 'records': records})
     if pool:
